@@ -1,0 +1,10 @@
+node_modules
+dist
+.vercel
+.env*
+*.log
+.DS_Store
+
+# Original reports and slides stay on our own machines
+*.pdf
+*.pptx
