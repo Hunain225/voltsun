@@ -6,7 +6,12 @@ const titles = {
   '/': 'VoltSun: solar, from your roof to your ride',
   '/plan': 'Business plan | VoltSun',
   '/book': 'Book a service | VoltSun',
-  ...Object.fromEntries(services.map((s) => [s.path, `${s.name} | VoltSun`])),
+  '/requests': 'My requests | VoltSun',
+  '/credits': 'Photo credits | VoltSun',
+  ...Object.fromEntries(services.flatMap((s) => [
+    [s.path, `${s.name} | VoltSun`],
+    ...s.pages.map(([slug, label]) => [`${s.path}/${slug}`, `${label}: ${s.name} | VoltSun`]),
+  ])),
 }
 
 function Logo() {
@@ -20,14 +25,14 @@ function Logo() {
 }
 
 export default function Layout() {
-  const { pathname, hash } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
     setOpen(false)
     document.title = titles[pathname] ?? 'Page not found | VoltSun'
-    if (hash) document.querySelector(hash)?.scrollIntoView()
-    else window.scrollTo(0, 0)
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+    else window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, hash])
 
   return (
@@ -53,7 +58,7 @@ export default function Layout() {
           </nav>
         </div>
       </header>
-      <main id="main"><Outlet /></main>
+      <main id="main"><div className="page" key={pathname + search}><Outlet /></div></main>
       <footer className="foot">
         <div className="wrap foot-in">
           <div>
@@ -70,8 +75,10 @@ export default function Layout() {
           </ul>
           <ul>
             <li><Link to="/book">Book a service</Link></li>
+            <li><Link to="/requests">My requests</Link></li>
             <li><Link to="/plan">Business plan</Link></li>
             <li><Link to="/#team">Team</Link></li>
+            <li><Link to="/credits">Photo credits</Link></li>
           </ul>
           <p className="foot-note">
             VoltSun is a proposed business. Prices are planning figures, and bookings

@@ -3,14 +3,20 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import '@fontsource-variable/archivo/wdth.css'
 import './styles.css'
+import './pages.css'
 import Layout from './components/Layout.jsx'
 import Home from './pages/Home.jsx'
 import Install from './pages/Install.jsx'
+import Wind from './pages/Wind.jsx'
 import Care from './pages/Care.jsx'
 import Charge from './pages/Charge.jsx'
 import Connect from './pages/Connect.jsx'
+import AppTour from './pages/AppTour.jsx'
+import Info from './pages/Info.jsx'
 import Plan from './pages/Plan.jsx'
 import Book from './pages/Book.jsx'
+import Requests from './pages/Requests.jsx'
+import Credits from './pages/Credits.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 createRoot(document.getElementById('root')).render(
@@ -20,11 +26,17 @@ createRoot(document.getElementById('root')).render(
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="install" element={<Install />} />
+          <Route path="install/wind" element={<Wind />} />
           <Route path="care" element={<Care />} />
           <Route path="charge" element={<Charge />} />
           <Route path="connect" element={<Connect />} />
+          <Route path="connect/app" element={<AppTour />} />
           <Route path="plan" element={<Plan />} />
           <Route path="book" element={<Book />} />
+          <Route path="requests" element={<Requests />} />
+          <Route path="credits" element={<Credits />} />
+          {/* /care/idea, /charge/plan and so on, built from src/content */}
+          <Route path=":service/:page" element={<Info />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

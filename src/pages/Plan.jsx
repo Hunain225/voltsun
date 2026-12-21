@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { byId } from '../data.js'
+import { YearChart } from '../components/Charts.jsx'
+import { byId, services } from '../data.js'
 
 const glance = [
   ['install', 'Homes, shops, schools and farms', 'Margin on projects, turbine servicing', '6,000,000', 'Near break-even in year 2'],
@@ -13,6 +15,12 @@ const money = [
   ['care', '2.52M', '5.88M', '10.08M', '0.42M', '1.58M', '3.08M'],
   ['charge', '0.31M', '0.94M', '1.40M', '0.11M', '0.34M', '0.50M'],
 ]
+
+const series = {
+  install: { revenue: [22950000, 49350000, 79560000], profit: [-3157500, 1072500, 6234000], profitLabel: 'Profit before finance costs and depreciation' },
+  care: { revenue: [2520000, 5880000, 10080000], profit: [420000, 1580000, 3080000] },
+  charge: { revenue: [312000, 936000, 1404000], profit: [112000, 336000, 504000] },
+}
 
 const phases = [
   ['Months 1 to 3', 'Panel care', 'Lowest cost to start. Two neighbourhoods, one team, a target of 60 visits a month.'],
@@ -39,6 +47,7 @@ const toCheck = [
 ]
 
 export default function Plan() {
+  const [shown, setShown] = useState('care')
   return (
     <>
       <section className="plan-head">
@@ -80,6 +89,13 @@ export default function Plan() {
         <div className="wrap">
           <h2>Three-year projections</h2>
           <p className="intro">In rupees, from each member’s own plan. These are targets, not guaranteed results.</p>
+          <div className="seg" role="group" aria-label="Service in the chart">
+            {Object.keys(series).map((id) => (
+              <button key={id} type="button" aria-pressed={shown === id} onClick={() => setShown(id)}>{byId[id].short}</button>
+            ))}
+          </div>
+          <YearChart key={shown} {...series[shown]} />
+          <h3 className="table-title">Each service, year by year</h3>
           <div className="table-wrap" tabIndex="0" role="region" aria-label="Three-year projections">
             <table className="wide">
               <thead>
@@ -140,6 +156,21 @@ export default function Plan() {
               <li>Pakistan Meteorological Department, Karachi wind study</li>
             </ul>
           </div>
+        </div>
+      </section>
+
+      <section className="band">
+        <div className="wrap">
+          <h2>Read each plan in full</h2>
+          <ul className="handoffs">
+            {services.map((s) => (
+              <li key={s.id}>
+                <h3>{s.name}</h3>
+                <p>{s.venture}, led by {s.lead}</p>
+                <p className="links">{s.pages.map(([slug, label]) => <Link key={slug} to={`${s.path}/${slug}`}>{label}</Link>)}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
     </>

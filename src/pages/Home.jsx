@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Scene from '../components/Scene.jsx'
+import { Count, Photo } from '../components/Media.jsx'
 import { byId, services } from '../data.js'
 
 const times = [
@@ -31,6 +32,34 @@ const team = [
   ['Hassam Ali', 'charge'],
   ['Ubaid Raza', 'connect'],
 ]
+
+const doorPhotos = { install: 'install-lift', care: 'care-brush', charge: 'charge-canopy', connect: 'ev-pair' }
+
+// Four photo panels. The open one widens to show the pages inside that service.
+function Doors() {
+  const [open, setOpen] = useState('install')
+  return (
+    <div className="doors">
+      {services.map((s) => (
+        <article
+          key={s.id}
+          className={open === s.id ? 'door-in open' : 'door-in'}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(s.id)}
+        >
+          <img src={`/photos/${doorPhotos[s.id]}.webp`} srcSet={`/photos/${doorPhotos[s.id]}-s.webp 640w, /photos/${doorPhotos[s.id]}.webp 1280w`} sizes="(max-width: 900px) 100vw, 640px" alt="" loading="lazy" />
+          <h3><button type="button" aria-expanded={open === s.id} onClick={() => setOpen(s.id)}>{s.short}</button></h3>
+          <div className="door-more" inert={open !== s.id}>
+            <p>{s.line} <strong>{s.from}</strong></p>
+            <ul>
+              <li><Link className="btn btn-sm" to={s.path}>Open {s.short}</Link></li>
+              {s.pages.map(([slug, label]) => <li key={slug}><Link to={`${s.path}/${slug}`}>{label}</Link></li>)}
+            </ul>
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}
 
 export default function Home() {
   const [time, setTime] = useState('day')
@@ -82,6 +111,14 @@ export default function Home() {
 
       <section className="band">
         <div className="wrap">
+          <h2>Step inside each service</h2>
+          <p className="intro">Every service has its own idea, feasibility study and business plan.</p>
+          <Doors />
+        </div>
+      </section>
+
+      <section className="band band-mist">
+        <div className="wrap">
           <h2>What do you need today?</h2>
           <ul className="needs">
             {needs.map(([q, id, a]) => (
@@ -108,7 +145,7 @@ export default function Home() {
             </p>
             <p className="src">Source: Payne Institute (2025), citing NEPRA data</p>
             <dl className="facts">
-              <div><dt>17 GW</dt><dd>of panels imported in 2024, double the year before <span className="src">Ember, 2025</span></dd></div>
+              <div><dt><Count to={17} post=" GW" /></dt><dd>of panels imported in 2024, double the year before <span className="src">Ember, 2025</span></dd></div>
               <div><dt>10 to 40%</dt><dd>of output lost on a soiled panel, light to heavy <span className="src">Ullah et al., 2019, Lahore</span></dd></div>
             </dl>
           </div>
@@ -134,7 +171,21 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="band band-mist" id="team">
+      <section className="band band-mist">
+        <div className="wrap with-photo flip">
+          <div>
+            <h2>Planned in Karachi, for streets like these</h2>
+            <p>
+              The sun here is strong, the air is dusty and the power goes off. That is why
+              all four services begin with small pilots nearby before they grow.
+            </p>
+            <Link className="btn btn-ghost" to="/plan">See what we launch first</Link>
+          </div>
+          <Photo n="karachi-road" alt="A busy road in Karachi" />
+        </div>
+      </section>
+
+      <section className="band" id="team">
         <div className="wrap">
           <h2>The team</h2>
           <p className="intro">
@@ -146,7 +197,7 @@ export default function Home() {
               <li key={n}>
                 <strong>{n}</strong>
                 <span>{byId[id].line}</span>
-                <Link to={byId[id].path}>{byId[id].name}</Link>
+                <Link to={`${byId[id].path}/plan`}>Read the {byId[id].short} plan</Link>
               </li>
             ))}
           </ul>

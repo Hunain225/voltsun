@@ -1,24 +1,65 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink } from 'react-router-dom'
 import { byId, services } from '../data.js'
 import Scene from './Scene.jsx'
+import { Photo } from './Media.jsx'
 
-export function ServiceHead({ id, title, children, book }) {
+export function SubNav({ id }) {
+  const s = byId[id]
+  const bar = useRef(null)
+  // On a phone the tabs scroll sideways, so bring the open one into view
+  useEffect(() => {
+    const on = bar.current.querySelector('.active')
+    if (on) bar.current.scrollLeft = on.offsetLeft - 20
+  })
+  return (
+    <nav ref={bar} className="subnav" aria-label={`${s.name} pages`}>
+      <div className="wrap">
+        <NavLink end to={s.path}>Overview</NavLink>
+        {s.pages.map(([slug, label]) => <NavLink key={slug} to={`${s.path}/${slug}`}>{label}</NavLink>)}
+      </div>
+    </nav>
+  )
+}
+
+export function ServiceHead({ id, title, children }) {
   const i = services.findIndex((s) => s.id === id)
   const s = byId[id]
   return (
-    <section className="s-head" data-time="day">
-      <div className="wrap s-head-in">
-        <div className="s-head-text">
-          <h1>{title}</h1>
-          <p className="lede">{children}</p>
-          <div className="actions">
-            <Link className="btn" to={book ?? `/book?service=${id}`}>Book {s.short === 'Connect' ? 'EV help' : 'this service'}</Link>
+    <>
+      <section className="s-head" data-time="day">
+        <div className="wrap s-head-in">
+          <div className="s-head-text">
+            <h1>{title}</h1>
+            <p className="lede">{children}</p>
+            <div className="actions">
+              <Link className="btn" to={`/book?service=${id}`}>{id === 'connect' ? 'Book EV help' : 'Book this service'}</Link>
+              <Link className="btn btn-ghost" to={`${s.path}/plan`}>See the plan</Link>
+            </div>
+            <p className="led-by">{s.venture}, led by <strong>{s.lead}</strong></p>
           </div>
-          <p className="led-by">{s.venture}, led by <strong>{s.lead}</strong></p>
+          <Scene slice={i} />
         </div>
-        <Scene slice={i} />
-      </div>
-    </section>
+      </section>
+      <SubNav id={id} />
+    </>
+  )
+}
+
+export function PageHead({ id, title, lead, photo, alt }) {
+  return (
+    <>
+      <section className="p-head">
+        <div className="p-head-text">
+          <Link to={byId[id].path}>{byId[id].name}</Link>
+          <h1>{title}</h1>
+          <p className="lede">{lead}</p>
+        </div>
+        <Photo n={photo} alt={alt} eager sizes="(max-width: 900px) 100vw, 50vw" />
+        <span className="live-wire" aria-hidden="true" />
+      </section>
+      <SubNav id={id} />
+    </>
   )
 }
 
@@ -32,13 +73,12 @@ export function Steps({ items }) {
   )
 }
 
-export function Next({ id, children }) {
-  const s = byId[id]
+export function Next({ to, label, children }) {
   return (
     <section className="next">
       <div className="wrap next-in">
         <p>{children}</p>
-        <Link className="btn btn-ghost" to={s.path}>Go to {s.name}</Link>
+        <Link className="btn btn-ghost" to={to}>{label}</Link>
       </div>
     </section>
   )

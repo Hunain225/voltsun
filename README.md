@@ -11,6 +11,12 @@ A group project for the Entrepreneurship course at SMIU.
 | `/connect` | EV Connect | Ubaid Raza |
 | `/plan` | Combined business plan | Everyone |
 | `/book` | One booking form for all services | Everyone |
+| `/requests` | Requests saved in this browser | Everyone |
+| `/credits` | Photo credits and licences | Everyone |
+
+Every service also has its own inner pages: `/idea`, `/feasibility` and `/plan`,
+for example `/care/plan`. Installation adds `/install/wind` and EV Connect adds
+`/connect/app`.
 
 ## Run it
 
@@ -23,7 +29,11 @@ npm run dev
 
 ## Change something
 
-Most prices and names are in `src/data.js`. Each page is one file in `src/pages`.
+- Prices and names: `src/data.js`
+- Text of the idea, feasibility and plan pages: one file per service in `src/content`
+- Main pages: `src/pages`
+- Calculators and other interactive parts: `src/components/Toys.jsx`
+- Photos: `public/photos`, with credits in `src/content/photos.json`
 
 ## Good to know
 

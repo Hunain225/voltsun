@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Next, ServiceHead, Steps } from '../components/Bits.jsx'
-import { care, rs } from '../data.js'
+import { Photo } from '../components/Media.jsx'
+import { Range, WipePanel } from '../components/Toys.jsx'
+import { care, estimate, rs } from '../data.js'
 
 const plans = [
   { id: 'visit', label: 'One visit', note: 'Cleaning and visual check' },
@@ -15,9 +17,9 @@ export default function Care() {
   const [birds, setBirds] = useState(false)
   const extra = Math.max(0, panels - care.included)
   const p = plans.find((x) => x.id === plan)
-  const quoteOnly = plan !== 'visit' && extra > 0
-  const base = plan === 'visit' ? care.visit + extra * care.extraPanel : care[plan]
-  const per = { visit: '', monthly: ' / month', quarterly: ' / quarter' }[plan]
+  const why = plan === 'visit'
+    ? extra > 0 ? `${rs(care.visit)} for the first 10 panels, then ${extra} more at ${rs(care.extraPanel)} each.` : 'Flat price for up to 10 panels.'
+    : extra > 0 ? `Plan prices cover up to 10 panels. With ${panels} panels we will confirm the exact price for you.` : 'Covers up to 10 panels.'
 
   return (
     <>
@@ -26,14 +28,22 @@ export default function Care() {
         water, checks the system and sends you before and after photos.
       </ServiceHead>
 
+      <section className="band band-ink">
+        <div className="wrap">
+          <h2>Dust takes your units quietly</h2>
+          <WipePanel />
+          <p className="src block-note">
+            Loss of about 10% on lightly soiled and 40% on heavily soiled panels: Ullah et al.
+            (2019), Renewable Energy, Lahore. The picture is a demonstration.
+          </p>
+        </div>
+      </section>
+
       <section className="band">
         <div className="wrap split">
           <div>
             <h2>Work out your price</h2>
-            <label className="range">
-              <span>Panels on your roof <output>{panels}</output></span>
-              <input type="range" min="2" max="40" value={panels} onChange={(e) => setPanels(+e.target.value)} />
-            </label>
+            <Range label="Panels on your roof" value={panels} onChange={setPanels} min={2} max={40} />
             <fieldset className="opts opts-3">
               <legend>How often?</legend>
               {plans.map((o) => (
@@ -50,11 +60,8 @@ export default function Care() {
           </div>
           <div className="result" aria-live="polite">
             <p>{p.note}</p>
-            {quoteOnly
-              ? <><p className="big">From {rs(base)}{per}</p><p>Plan prices cover up to 10 panels. With {panels} panels we will confirm the exact price for you.</p></>
-              : <><p className="big">{rs(base)}{per}</p><p>{plan === 'visit'
-                  ? extra > 0 ? `${rs(care.visit)} for the first 10 panels, then ${extra} more at ${rs(care.extraPanel)} each.` : 'Flat price for up to 10 panels.'
-                  : 'Covers up to 10 panels.'}</p></>}
+            <p className="big">{estimate('care', { panels, plan }).price}</p>
+            <p>{why}</p>
             {birds && <p>Plus bird-proofing from {rs(care.birdproof)}, paid once.</p>}
             <Link className="btn" to={`/book?service=care&panels=${panels}&plan=${plan}${birds ? '&birds=1' : ''}`}>Book a cleaning</Link>
             <p className="src">Proposed prices, to be confirmed through our field survey. Shops, schools and factories get a custom quotation.</p>
@@ -62,19 +69,7 @@ export default function Care() {
         </div>
       </section>
 
-      <section className="band band-ink">
-        <div className="wrap">
-          <h2>Dust takes your units quietly</h2>
-          <div className="dust">
-            <div><div className="dust-bar"><i style={{ width: '100%' }} /></div><p><strong>Clean panel</strong> Full output</p></div>
-            <div><div className="dust-bar"><i style={{ width: '90%' }} /></div><p><strong>Lightly soiled</strong> 10% lost</p></div>
-            <div><div className="dust-bar"><i style={{ width: '60%' }} /></div><p><strong>Heavily soiled</strong> 40% lost</p></div>
-          </div>
-          <p className="src">Source: Ullah et al. (2019), Renewable Energy, soiling study in Lahore</p>
-        </div>
-      </section>
-
-      <section className="band">
+      <section className="band band-mist">
         <div className="wrap">
           <h2>How a visit works</h2>
           <Steps items={[
@@ -86,8 +81,8 @@ export default function Care() {
         </div>
       </section>
 
-      <section className="band band-mist">
-        <div className="wrap split">
+      <section className="band">
+        <div className="wrap with-photo">
           <div>
             <h2>Why not send someone up with a bucket?</h2>
             <ul className="plain">
@@ -96,6 +91,12 @@ export default function Care() {
               <li>A loose wire goes unnoticed until something fails.</li>
             </ul>
           </div>
+          <Photo n="care-brush" alt="A worker in a helmet and gloves cleaning a row of panels with a long soft brush" />
+        </div>
+      </section>
+
+      <section className="band band-mist">
+        <div className="wrap with-photo flip">
           <div>
             <h2>Where we start</h2>
             <p>
@@ -103,10 +104,11 @@ export default function Care() {
               with shops and small offices. Schools, clinics and mosques come next.
             </p>
           </div>
+          <Photo n="karachi" alt="The Karachi skyline seen from Clifton" cap="Clifton, Karachi" />
         </div>
       </section>
 
-      <Next id="charge">Clean panels also power our e-bike station.</Next>
+      <Next to="/care/idea" label="Read the idea">How dusty roofs next door became a business</Next>
     </>
   )
 }
