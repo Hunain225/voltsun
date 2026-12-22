@@ -6,6 +6,9 @@ import '../dash.css'
 import { byId, services } from '../data.js'
 import { getDb, online } from '../db.js'
 
+// Practice rows from supabase/demo-data.sql
+const isDemo = (r) => r.id.startsWith('VS-DEMO')
+
 // Statuses the team can set, by kind of request, in the order they happen
 const steps = {
   booking: ['Pending', 'Confirmed', 'Done', 'Cancelled'],
@@ -249,7 +252,9 @@ function Detail({ r, replies, onSave, onDelete, onClose }) {
               <em className={`badge ${tone[r.status] ?? ''}`}>{r.status}</em>
               <span className="svc-tag" data-svc={r.service ?? 'none'}><Icon name={r.service ?? 'none'} size={14} />{svc?.short ?? 'General'}</span>
               <span className="kind-tag">{kindName[r.kind]}</span>
+              {isDemo(r) && <span className="demo-tag">Demo</span>}
             </div>
+            {isDemo(r) && <p className="d-hint">Practice data, not a real customer. Change the status, write a reply or a note to practise.</p>}
             <h2>{r.label ?? svc?.name ?? r.kind}</h2>
             <p>{r.id} · received {when(r.created_at)}</p>
           </div>
@@ -291,7 +296,8 @@ function Detail({ r, replies, onSave, onDelete, onClose }) {
                   {r.area && <span><Icon name="pin" size={14} />{r.area}</span>}
                 </div>
               </div>
-              {r.phone && (
+              {r.phone && isDemo(r) && <p className="d-hint">Call and WhatsApp are off for demo rows: the number is made up and could belong to a real person.</p>}
+              {r.phone && !isDemo(r) && (
                 <div className="d-actions">
                   <a className="btn btn-ghost" href={`tel:${r.phone}`}><Icon name="phone" size={18} />Call</a>
                   <a className="btn btn-ghost" href={wa(r.phone, waText(r, status, reply.trim()))} target="_blank" rel="noreferrer"><Icon name="chat" size={18} />WhatsApp</a>
@@ -632,6 +638,7 @@ export default function Team() {
                           <span className="svc-dot" data-svc={r.service ?? 'none'}><Icon name={r.service ?? 'none'} size={14} /></span>
                           <span><b>{r.label ?? kindName[r.kind]}</b><small>{r.id}</small></span>
                           {new Date(r.created_at) > seen && <span className="new-tag">New</span>}
+                          {isDemo(r) && <span className="demo-tag" title="Practice data, not a real customer">Demo</span>}
                         </span>
                       </td>
                       <td data-label="Requested for">{day(r) ?? <span className="muted">Any day</span>}</td>

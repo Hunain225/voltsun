@@ -190,6 +190,7 @@ language sql stable security definer set search_path = '' as $
          r.updated_at
   from public.requests r
   where r.kind = 'partner' and r.status = 'Approved' and coalesce(r.details ->> 'biz', '') <> ''
+    and r.id not like 'VS-DEMO%'
   order by r.updated_at desc
 $;
 revoke execute on function public.verified_partners() from public;
