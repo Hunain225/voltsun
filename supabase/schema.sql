@@ -184,7 +184,7 @@ language sql stable security definer set search_path = '' as $
            'plugs', r.details -> 'plugs', 'kw', r.details -> 'kw', 'rate', r.details -> 'rate',
            'hours', r.details -> 'hours', 'units', r.details -> 'units', 'cover', r.details -> 'cover',
            'fee', r.details -> 'fee', 'skills', r.details -> 'skills', 'years', r.details -> 'years',
-           'training', r.details -> 'training', 'visit', r.details -> 'visit',
+           'training', r.details -> 'training', 'visit', r.details -> 'visit', 'lat', r.details -> 'lat', 'lng', r.details -> 'lng',
            'neeca', (coalesce(r.details ->> 'neeca', '') <> '')
          )),
          r.updated_at

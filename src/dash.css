@@ -237,3 +237,7 @@
 @media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }
 .d-hint { margin: 1rem 0 0; padding: .8rem 1rem; border: 1px solid #bfe3cc; border-radius: 10px; background: #f0faf4; color: #1f3a2b; font-size: .92rem; line-height: 1.5; }
 .d-hint a { color: var(--blue); font-weight: 600; }
+.pin-now { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .7rem; }
+.pin-now .btn { margin-left: auto; }
+.pin-form { display: flex; gap: .5rem; }
+.pin-form input { flex: 1; min-width: 0; padding: .55rem .75rem; border: 1px solid var(--line-2); border-radius: 10px; font: inherit; font-size: .9375rem; }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Next, PageHead } from '../components/Bits.jsx'
 import { connectors, partnerFees, rs } from '../data.js'
@@ -23,6 +23,8 @@ const kinds = {
     docs: 'Training certificates and photos of past EV work',
   },
 }
+
+const PinPicker = lazy(() => import('../components/LiveMap.jsx').then((m) => ({ default: m.PinPicker })))
 
 const phone = { pattern: '(\\+92|0)3[0-9]{2}( |-)?[0-9]{7}', title: 'A Pakistani mobile number, like 0300 1234567' }
 const stages = ['Submitted', 'Under review', 'Approved']
@@ -58,6 +60,7 @@ function Form({ k, onDone }) {
       const val = Array.isArray(v[key]) ? v[key].join(', ') : v[key]
       if (val) lines.push(`${label.replace(/ \(.*\)/, '')}: ${val}`)
     }
+    if (v.lat) lines.push(`Map pin: ${v.lat}, ${v.lng}`)
     lines.push(`Documents: ${files.length ? files.map((x) => x.name).join(', ') : 'None attached yet'}`)
     const text = lines.join('\n')
     let paths = []
@@ -92,6 +95,15 @@ function Form({ k, onDone }) {
           )
           : <label key={key}><span>{label}</span><input type={type} min={type === 'number' ? 0 : undefined} required={x} value={v[key] ?? ''} onChange={set(key)} /></label>))}
       </div>
+      {k === 'station' && (
+        <fieldset className="pin-field">
+          <legend>Where is the station? (optional)</legend>
+          <p>Drivers see this pin on the Connect map after approval, with directions to your door.</p>
+          <Suspense fallback={<div className="lm lm-wait">Loading the map…</div>}>
+            <PinPicker value={v.lat ? { lat: v.lat, lng: v.lng } : null} onChange={(p) => setV((o) => ({ ...o, lat: p?.lat, lng: p?.lng }))} />
+          </Suspense>
+        </fieldset>
+      )}
       <div className="fields">
         <label className="full">
           <span>Documents (optional)</span>

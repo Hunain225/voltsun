@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { rs, sampleStations, station } from '../data.js'
+import { rs, station } from '../data.js'
 import { calm } from './Media.jsx'
 
 export function Range({ label, value, onChange, min, max, step = 1, show = value }) {
@@ -262,40 +262,6 @@ export function BaySim() {
 }
 
 /* ---- Connect: sample map ---- */
-
-const pins = { A: [120, 118], B: [505, 70], C: [300, 168], D: [178, 268], E: [430, 250] }
-
-export function StationMap({ list, picked, onPick }) {
-  return (
-    <div className="map">
-      <svg viewBox="0 0 600 340" aria-hidden="true">
-        <rect width="600" height="340" className="map-land" />
-        <path d="M0 300C120 280 180 330 300 318S520 300 600 330V340H0Z" className="map-sea" />
-        <path d="M430 0L520 0L560 120L470 150Z M40 180L110 170L120 230L50 240Z" className="map-park" />
-        <path d="M0 90L600 40M0 210L600 150M80 0L170 340M280 0L320 340M480 0L410 340M0 290L600 230" className="map-road" />
-        <path d="M0 150C160 160 240 100 360 120S520 190 600 110" className="map-main" />
-      </svg>
-      {sampleStations.map((s) => {
-        const shown = list.includes(s)
-        return (
-          <button
-            key={s.id}
-            type="button"
-            tabIndex={shown ? 0 : -1}
-            aria-hidden={!shown}
-            className={`map-pin ${picked === s.id ? 'on' : ''} ${shown ? '' : 'gone'} ${s.status === 'Busy' ? 'is-busy' : ''} ${s.status === 'Offline' ? 'is-off' : ''}`}
-            style={{ left: `${pins[s.id][0] / 6}%`, top: `${pins[s.id][1] / 3.4}%` }}
-            onClick={() => onPick(s.id)}
-            aria-label={`Sample station ${s.id}, ${s.plug}, ${s.status.toLowerCase()}`}
-            aria-pressed={picked === s.id}
-          >
-            {s.id}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 /* ---- Break-even calculators used on the feasibility pages ---- */
 

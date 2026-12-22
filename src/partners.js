@@ -8,6 +8,22 @@ const num = (x) => {
   const n = Number(String(x ?? '').replace(/[^0-9.]/g, ''))
   return n > 0 ? n : null
 }
+// A map position inside Pakistan, or null
+const spot = (lat, lng) => {
+  const a = Number(lat)
+  const b = Number(lng)
+  return a > 23 && a < 37.5 && b > 60 && b < 78 ? { lat: a, lng: b } : null
+}
+
+/* Reads "24.86, 67.07" or a full Google Maps link. Returns { lat, lng } or null. */
+export function readPin(text) {
+  const t = decodeURIComponent(String(text ?? ''))
+  const m = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) ?? t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) ?? t.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{2}\.\d+)/)
+  if (!m) return null
+  const p = spot(m[1], m[2])
+  return p && { lat: Number(p.lat.toFixed(5)), lng: Number(p.lng.toFixed(5)) }
+}
+
 const list = (x) => (Array.isArray(x) ? x.filter(Boolean) : x ? String(x).split(/,\s*/).filter(Boolean) : [])
 
 function shape({ id, partner, info = {}, approved_at: since }) {
@@ -29,6 +45,7 @@ function shape({ id, partner, info = {}, approved_at: since }) {
     training: info.training || '',
     visit: num(info.visit),
     neeca: Boolean(info.neeca),
+    ...spot(info.lat, info.lng),
     since,
   }
 }
@@ -72,4 +89,6 @@ export const asStation = (p) => ({
   rate: p.rate,
   hours: p.hours || 'Ask the station',
   neeca: p.neeca,
+  lat: p.lat,
+  lng: p.lng,
 })

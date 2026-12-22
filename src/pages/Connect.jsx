@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Next, ServiceHead } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
-import { Range, StationMap } from '../components/Toys.jsx'
+import { Range } from '../components/Toys.jsx'
 import { RoadRescue } from '../components/Scenes.jsx'
 import { connectors, partnerFees, rs, sampleStations, sampleTechs } from '../data.js'
 import { online, send } from '../db.js'
@@ -11,7 +11,17 @@ import { asStation, usePartners } from '../partners.js'
 
 const ago = (m) => (m < 60 ? `${m} min ago` : `${Math.round(m / 60)} hours ago`)
 const tone = { Free: 'free', Busy: 'busy', Offline: 'off' }
-const directions = (s) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.real ? [s.name, s.place, s.area].filter(Boolean).join(', ') : `${s.area}, Karachi`)}`
+const StationMap = lazy(() => import('../components/LiveMap.jsx'))
+const directions = (s) => (s.real && s.lat
+  ? `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`
+  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.real ? [s.name, s.place, s.area].filter(Boolean).join(', ') : `${s.area}, Karachi`)}`)
+// Straight-line distance in km
+const far = (a, b) => {
+  const r = (x) => (x * Math.PI) / 180
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(h))
+}
+const kmText = (k) => (k < 1 ? `${Math.round(k * 1000)} m away` : `${k < 10 ? k.toFixed(1) : Math.round(k)} km away`)
 const stName = (s) => (s.real ? s.name : `Sample station ${s.id}`)
 
 const problems = ['Rate per kWh', 'Connector or power', 'Opening hours', 'Status (free, busy or offline)', 'Location', 'The station has closed']
@@ -136,11 +146,15 @@ function ChargeCost({ st }) {
 export default function Connect() {
   const [plug, setPlug] = useState('All')
   const [picked, setPicked] = useState(null)
+  const [me, setMe] = useState(null)
   const partners = usePartners()
   const real = partners.filter((p) => p.type === 'station').map(asStation)
   const techs = partners.filter((p) => p.type === 'tech')
   const mobiles = partners.filter((p) => p.type === 'mobile')
-  const list = [...real, ...sampleStations].filter((s) => plug === 'All' || (s.real ? s.plugs.includes(plug) : s.plug === plug))
+  const list = [...real, ...sampleStations]
+    .filter((s) => plug === 'All' || (s.real ? s.plugs.includes(plug) : s.plug === plug))
+    .map((s) => (me && s.lat ? { ...s, km: far(me, s) } : s))
+  if (me) list.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9))
   const st = list.find((s) => s.id === picked) ?? list[0] ?? sampleStations[0]
 
   return (
@@ -165,14 +179,26 @@ export default function Connect() {
           </div>
           <div className="split finder">
             <div>
-              <StationMap list={list} picked={st.id} onPick={setPicked} />
-              {st.real && <p className="map-note">The map shows sample stations only. Use Get directions for {st.name}.</p>}
+              <Suspense fallback={<div className="lm-wrap"><div className="lm lm-wait">Loading the map…</div></div>}>
+                <StationMap list={list} picked={st.id} onPick={setPicked} me={me} onMe={(p) => { setMe(p); setPicked(null) }} />
+              </Suspense>
+              <ul className="lm-key" aria-label="Map key">
+                <li><i className="is-real" />Verified station</li>
+                <li><i />Sample, free</li>
+                <li><i className="is-busy" />Sample, busy</li>
+                <li><i className="is-off" />Sample, offline</li>
+              </ul>
+              <p className="map-note">
+                {st.real && !st.lat
+                  ? <>{st.name} has no map pin yet. Use Get directions to find it.</>
+                  : 'Sample stations sit at the centre of their area. Verified stations show where the owner placed them.'}
+              </p>
               <fieldset className="stations">
                 <legend className="vh">Stations</legend>
                 {list.map((s) => (
                   <label key={s.id} className={st.id === s.id ? 'on' : ''}>
                     <input type="radio" name="st" checked={st.id === s.id} onChange={() => setPicked(s.id)} />
-                    <span className="st-name">{stName(s)}<small>{s.area}</small></span>
+                    <span className="st-name">{stName(s)}<small>{s.km != null ? `${s.area} · ${kmText(s.km)}` : s.area}</small></span>
                     <span>{s.plug}<small>{s.kw ? `${s.kw} kW` : 'Power not given'}</small></span>
                     <span>{s.rate ? rs(s.rate) : 'Ask'}<small>per kWh</small></span>
                     {s.real ? <span className="free st-verified">Verified</span> : <span className={tone[s.status]}>{s.status}</span>}

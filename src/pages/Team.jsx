@@ -5,6 +5,7 @@ import Logo from '../components/Logo.jsx'
 import '../dash.css'
 import { byId, services } from '../data.js'
 import { getDb, online } from '../db.js'
+import { readPin } from '../partners.js'
 
 // Practice rows from supabase/demo-data.sql
 const isDemo = (r) => r.id.startsWith('VS-DEMO')
@@ -211,6 +212,43 @@ function Progress({ r }) {
   )
 }
 
+// Where a station shows on the public Connect map
+function PinEdit({ r, onSave }) {
+  const has = readPin(`${r.details.lat}, ${r.details.lng}`)
+  const [text, setText] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const put = async (p) => {
+    setBusy(true)
+    const d = { ...r.details }
+    if (p) Object.assign(d, p)
+    else { delete d.lat; delete d.lng }
+    await onSave(r.id, { details: d })
+    setBusy(false)
+  }
+  const submit = (e) => {
+    e.preventDefault()
+    const p = readPin(text)
+    if (!p) return setErr('Could not read a place in Pakistan from that. Paste numbers like 24.8607, 67.0011 or a full Google Maps link.')
+    setErr('')
+    put(p)
+  }
+  return (
+    <section className="d-sec">
+      <h3>Map pin</h3>
+      {has
+        ? <p className="pin-now"><Icon name="pin" size={16} />On the map at <a href={`https://www.google.com/maps/search/?api=1&query=${has.lat},${has.lng}`} target="_blank" rel="noreferrer">{has.lat}, {has.lng}</a><button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => put(null)}>Remove pin</button></p>
+        : <p className="muted">No pin yet. The station is listed, but drivers cannot see it on the map.</p>}
+      <form className="pin-form" onSubmit={submit}>
+        <input aria-label="Map pin" value={text} placeholder="24.8607, 67.0011 or a Google Maps link" onChange={(e) => setText(e.target.value)} />
+        <button className="btn btn-sm" disabled={busy || !text.trim()}>{busy ? 'Saving…' : has ? 'Move pin' : 'Save pin'}</button>
+      </form>
+      {err && <p className="form-error" role="alert">{err}</p>}
+      <p className="d-hint">In Google Maps, right-click the station and click the numbers at the top to copy them. Short share links (maps.app.goo.gl) do not hold the place, so paste the numbers instead.</p>
+    </section>
+  )
+}
+
 function Detail({ r, replies, onSave, onDelete, onClose }) {
   const [status, setStatus] = useState(r.status)
   const [reply, setReply] = useState(r.reply ?? '')
@@ -285,6 +323,7 @@ function Detail({ r, replies, onSave, onDelete, onClose }) {
             </section>
           )}
 
+          {r.kind === 'partner' && r.details?.partner === 'station' && <PinEdit r={r} onSave={onSave} />}
           {(r.name || r.phone) && (
             <section className="d-sec">
               <h3>Customer</h3>
@@ -450,7 +489,7 @@ export default function Team() {
     const { data, error } = await db.from('requests').update(more).eq('id', id).select().single()
     if (error) return setErr('Could not save that change. Please try again.')
     setErr('')
-    setToast(`Saved. ${id} is now ${data.status}.`)
+    setToast(more.status ? `Saved. ${id} is now ${data.status}.` : 'Map pin saved.')
     setRows((all) => all.map((r) => (r.id === id ? data : r)))
   }
 

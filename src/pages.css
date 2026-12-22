@@ -205,18 +205,6 @@ summary::-webkit-details-marker { display: none; }
 
 /* Connect: map and rescue */
 .finder { margin-top: 1.5rem; }
-.map { position: relative; border-radius: var(--r); overflow: hidden; }
-.map svg { display: block; width: 100%; }
-.map-land { fill: #edf1e6; }
-.map-sea { fill: #a9d5f5; }
-.map-park { fill: #cfe4bd; }
-.map-road { fill: none; stroke: #fff; stroke-width: 9; }
-.map-main { fill: none; stroke: var(--sun); stroke-width: 11; }
-.map-pin { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 720; cursor: pointer; transition: transform .25s, opacity .25s; }
-.map-pin.is-busy { background: #a33a10; }
-.map-pin:hover { transform: scale(1.1); }
-.map-pin.on { transform: scale(1.3); border-color: var(--ink); z-index: 1; }
-.map-pin.gone { opacity: 0; transform: scale(.3); pointer-events: none; }
 
 .rescue-road { --car: 190px; --van: 130px; --gap: 56px; position: relative; height: 200px; overflow: hidden; border-radius: var(--r); background: linear-gradient(#bfe0fb 0 72%, #3c4a80 72%); }
 .rescue-road::before { content: ''; position: absolute; left: 0; right: 0; bottom: 24px; height: 4px; background: repeating-linear-gradient(90deg, var(--sun) 0 34px, transparent 34px 68px); }
@@ -368,7 +356,6 @@ summary::-webkit-details-marker { display: none; }
 .st-facts dd { font-weight: 580; line-height: 1.35; }
 .st-card .actions { margin-block: 1.25rem 1rem; }
 .off { color: #56648f; }
-.map-pin.is-off { background: #8b97b8; }
 .btn-off { background: var(--line); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
 .btn-off:hover { background: var(--line); border-color: var(--line); }
 .report { margin-top: .5rem; padding-top: 1rem; border-top: 1px solid var(--line); }

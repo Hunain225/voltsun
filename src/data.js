@@ -88,11 +88,11 @@ export const station = { bays: 5, price: 150, days: 26, monthlyCost: 25000 }
 
 /* Connect: sample listings that show how the directory works. None of these stations is real. */
 export const sampleStations = [
-  { id: 'A', area: 'Clifton', place: 'Shopping area', plug: 'CCS2', kw: 60, rate: 95, status: 'Free', hours: '8 am to 11 pm', updated: 12 },
-  { id: 'B', area: 'Super Highway', place: 'Main highway', plug: 'CCS2', kw: 120, rate: 110, status: 'Busy', hours: 'Open 24 hours', updated: 4 },
-  { id: 'C', area: 'Shahrah-e-Faisal', place: 'Office district', plug: 'Type 2', kw: 22, rate: 80, status: 'Free', hours: '9 am to 9 pm', updated: 35 },
-  { id: 'D', area: 'Gulshan-e-Iqbal', place: 'Residential block', plug: 'Type 2', kw: 7, rate: 70, status: 'Offline', hours: '10 am to 10 pm', updated: 190 },
-  { id: 'E', area: 'Saddar', place: 'City centre', plug: 'GB/T', kw: 60, rate: 95, status: 'Free', hours: 'Open 24 hours', updated: 20 },
+  { id: 'A', lat: 24.8138, lng: 67.0300, area: 'Clifton', place: 'Shopping area', plug: 'CCS2', kw: 60, rate: 95, status: 'Free', hours: '8 am to 11 pm', updated: 12 },
+  { id: 'B', lat: 24.9690, lng: 67.1520, area: 'Super Highway', place: 'Main highway', plug: 'CCS2', kw: 120, rate: 110, status: 'Busy', hours: 'Open 24 hours', updated: 4 },
+  { id: 'C', lat: 24.8628, lng: 67.0730, area: 'Shahrah-e-Faisal', place: 'Office district', plug: 'Type 2', kw: 22, rate: 80, status: 'Free', hours: '9 am to 9 pm', updated: 35 },
+  { id: 'D', lat: 24.9215, lng: 67.0960, area: 'Gulshan-e-Iqbal', place: 'Residential block', plug: 'Type 2', kw: 7, rate: 70, status: 'Offline', hours: '10 am to 10 pm', updated: 190 },
+  { id: 'E', lat: 24.8560, lng: 67.0235, area: 'Saddar', place: 'City centre', plug: 'GB/T', kw: 60, rate: 95, status: 'Free', hours: 'Open 24 hours', updated: 20 },
 ]
 
 export const connectors = ['CCS2', 'Type 2', 'GB/T']
