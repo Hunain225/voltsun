@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { contact, services } from '../data.js'
+import { online } from '../db.js'
 
 const titles = {
   '/': 'VoltSun: solar, from your roof to your ride',
@@ -12,6 +13,7 @@ const titles = {
   '/contact': 'Contact | VoltSun',
   '/faq': 'Questions and answers | VoltSun',
   '/policies': 'Privacy, terms and disclaimer | VoltSun',
+  '/team': 'Team | VoltSun',
   ...Object.fromEntries(services.flatMap((s) => [
     [s.path, `${s.name} | VoltSun`],
     ...s.pages.map(([slug, label]) => [`${s.path}/${slug}`, `${label}: ${s.name} | VoltSun`]),
@@ -142,7 +144,8 @@ export default function Layout() {
           </ul>
           <p className="foot-note">
             VoltSun is a proposed business. Prices are planning figures, stations and
-            technicians shown are samples, and bookings made here are not sent to a live team yet.
+            technicians shown are samples, and {online ? 'requests reach our student team, who cannot carry out paid work yet.' : 'bookings made here are not sent to a live team yet.'}{' '}
+            <Link to="/team">Team login</Link>
           </p>
         </div>
       </footer>

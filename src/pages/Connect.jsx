@@ -4,34 +4,36 @@ import { Next, ServiceHead } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
 import { Range, RescueDemo, StationMap } from '../components/Toys.jsx'
 import { connectors, partnerFees, rs, sampleStations, sampleTechs } from '../data.js'
-import { newId, put } from '../requests.js'
+import { online, send } from '../db.js'
+import { keep, newId } from '../requests.js'
 
 const ago = (m) => (m < 60 ? `${m} min ago` : `${Math.round(m / 60)} hours ago`)
 const tone = { Free: 'free', Busy: 'busy', Offline: 'off' }
-const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 const directions = (s) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.area}, Karachi`)}`
 
 const problems = ['Rate per kWh', 'Connector or power', 'Opening hours', 'Status (free, busy or offline)', 'Location', 'The station has closed']
 
-// Drivers tell us when a listing is wrong. Saved on this device for now.
+// Drivers tell us when a listing is wrong
 function Report({ st }) {
   const [open, setOpen] = useState(false)
   const [what, setWhat] = useState(problems[0])
   const [note, setNote] = useState('')
   const [done, setDone] = useState('')
 
-  const send = (e) => {
+  const report = async (e) => {
     e.preventDefault()
     const id = newId()
     const text = [`EV Connect report ${id}`, `Station: Sample station ${st.id}, ${st.area}`, `Wrong: ${what}`, note && `Details: ${note}`].filter(Boolean).join('\n')
-    put({ id, service: 'connect', label: 'Wrong information report', v: { type: 'report' }, text, made: today(), status: 'Saved' })
-    setDone(id)
+    const row = { id, kind: 'report', service: 'connect', label: 'Wrong information report', message: text, details: { station: st.id, what, note } }
+    const sent = await send(row)
+    keep(row, sent.ok, { status: sent.ok ? 'Received' : 'Saved' })
+    setDone({ id, sent: sent.ok })
   }
 
-  if (done) return <p className="notice" role="status">Thank you. Report {done} is saved under <Link to="/requests">My requests</Link>. In the live app it goes straight to the EV Connect team.</p>
+  if (done) return <p className="notice" role="status">Thank you. {done.sent ? <>Report {done.id} has reached the EV Connect team.</> : <>Report {done.id} is saved under <Link to="/requests">My requests</Link>{online ? ', where you can send it again.' : '. In the live app it goes straight to the EV Connect team.'}</>}</p>
   if (!open) return <button type="button" className="link" onClick={() => setOpen(true)}>Report wrong information</button>
   return (
-    <form className="report" onSubmit={send}>
+    <form className="report" onSubmit={report}>
       <label><span>What is wrong?</span>
         <select value={what} onChange={(e) => setWhat(e.target.value)}>{problems.map((p) => <option key={p}>{p}</option>)}</select>
       </label>

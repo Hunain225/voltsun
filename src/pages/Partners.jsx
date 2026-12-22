@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Next, PageHead } from '../components/Bits.jsx'
 import { connectors, partnerFees, rs } from '../data.js'
-import { newId, put } from '../requests.js'
+import { cleanPhone, online, send, upload } from '../db.js'
+import { keep, newId } from '../requests.js'
 
 // Questions for each kind of partner: [key, label, type, required or options]
 const kinds = {
@@ -30,6 +31,8 @@ function Form({ k, onDone }) {
   const K = kinds[k]
   const [v, setV] = useState({})
   const [files, setFiles] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
   const set = (key) => (e) => setV({ ...v, [key]: e.target.value })
   const tick = (key, opt) => {
     const now = new Set(v[key] ?? [])
@@ -37,19 +40,36 @@ function Form({ k, onDone }) {
     setV({ ...v, [key]: [...now] })
   }
 
-  const submit = (e) => {
+  const pickFiles = (e) => {
+    const list = [...e.target.files]
+    const big = list.find((x) => x.size > 5 * 1024 * 1024)
+    setErr(list.length > 5 ? 'Please choose up to 5 files.' : big ? `${big.name} is larger than 5 MB.` : '')
+    setFiles(list.length > 5 || big ? [] : list)
+  }
+
+  const submit = async (e) => {
     e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setErr('')
     const id = newId()
     const lines = [`EV Connect partner application ${id}`, `Type: ${K.name}`, `Business: ${v.biz}`, `Contact person: ${v.person}`, `Mobile: ${v.phone}`, `City and area: ${v.city}`]
     for (const [key, label] of K.ask) {
       const val = Array.isArray(v[key]) ? v[key].join(', ') : v[key]
       if (val) lines.push(`${label.replace(/ \(.*\)/, '')}: ${val}`)
     }
-    lines.push(`Documents: ${files.length ? files.join(', ') : 'None attached yet'}`)
+    lines.push(`Documents: ${files.length ? files.map((x) => x.name).join(', ') : 'None attached yet'}`)
     const text = lines.join('\n')
-    const made = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    const saved = put({ id, service: 'connect', label: `Partner application: ${K.name}`, v: { type: 'partner', kind: k }, text, made, status: 'Waiting for review' })
-    onDone({ id, text, saved })
+    let paths = []
+    if (online && files.length) {
+      try { paths = await upload(id, files) } catch (x) { setBusy(false); return setErr(x.message) }
+    }
+    const row = { id, kind: 'partner', service: 'connect', label: `Partner application: ${K.name}`, name: v.person?.trim(), phone: cleanPhone(v.phone), area: v.city, message: text, files: paths, details: { ...v, partner: k } }
+    const sent = await send(row)
+    if (!sent.ok && !sent.offline) { setBusy(false); return setErr(sent.error) }
+    const saved = keep(row, sent.ok, { status: 'Waiting for review' })
+    setBusy(false)
+    onDone({ id, text, saved, sent: sent.ok })
   }
 
   return (
@@ -75,11 +95,12 @@ function Form({ k, onDone }) {
       <div className="fields">
         <label className="full">
           <span>Documents (optional)</span>
-          <input type="file" multiple accept=".pdf,image/*" onChange={(e) => setFiles([...e.target.files].map((f) => f.name))} />
-          <small>{K.docs}. Files stay on your device for now: only their names go into the application.</small>
+          <input type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp" onChange={pickFiles} />
+          <small>{K.docs}. PDF or photos, up to 5 files of 5 MB each. {online ? 'Only the EV Connect team can open them.' : 'Files stay on your device for now: only their names go into the application.'}</small>
         </label>
       </div>
-      <button className="btn">Submit application</button>
+      {err && <p className="form-error" role="alert">{err}</p>}
+      <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Submit application'}</button>
     </form>
   )
 }
@@ -109,9 +130,10 @@ export default function Partners() {
                     {stages.map((s, i) => <li key={s} className={i === 0 ? 'past' : ''}>{s}</li>)}
                   </ol>
                   <p>
-                    Approval status: <strong>waiting for review</strong>. The live app checks documents and
-                    training before a listing goes public. For now the application is not sent anywhere.
-                    {done.saved && <> It is saved under <Link to="/requests">My requests</Link>.</>}
+                    Approval status: <strong>waiting for review</strong>. We check documents and training
+                    before a listing goes public.{' '}
+                    {done.sent ? 'The application has reached the EV Connect team.' : 'For now the application is not sent anywhere.'}
+                    {done.saved && <> You can follow it under <Link to="/requests">My requests</Link>.</>}
                   </p>
                   <pre className="ticket">{done.text}</pre>
                   <div className="actions">

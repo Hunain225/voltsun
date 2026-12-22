@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { byId, connectors, estimate, sampleStations, services, slots, solarSystems } from '../data.js'
-import { load, newId, put } from '../requests.js'
+import { cleanPhone, online, send } from '../db.js'
+import { keep, load, newId, put } from '../requests.js'
 
 const plugs = [['', 'Not sure'], ...connectors.map((c) => [c, c])]
 const faults = ['Battery or BMS warning', 'Will not charge', 'Motor or controller fault', 'Warning light or error code', 'Other']
@@ -134,6 +135,8 @@ export default function Book() {
   const [v, setV] = useState(() => old?.v ?? { ...Object.fromEntries(params), ...blank })
   const [id] = useState(() => old?.id ?? newId())
   const [saved, setSaved] = useState(true)
+  const [res, setRes] = useState(null)
+  const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
   const [copied, setCopied] = useState('')
   const setK = (k) => (val) => setV({ ...v, [k]: val })
@@ -148,11 +151,22 @@ export default function Book() {
     setV(Object.fromEntries(Object.keys(blank).map((k) => [k, v[k] ?? ''])))
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
+    if (busy) return
+    setBusy(true)
     const text = buildText(id, service, v)
-    const made = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    setSaved(put({ id, service, v, text, made, shared: false, status: 'Pending' }))
+    const asked = [...fields.map((x) => x[0]), 'date', 'time', 'notes']
+    const row = {
+      id, kind: 'booking', service,
+      label: service === 'connect' ? `EV Connect: ${connectTypes.find((t) => t[0] === kind)?.[1]}` : byId[service].name,
+      name: v.name.trim(), phone: cleanPhone(v.phone), area: v.area.trim(), message: text,
+      details: Object.fromEntries(asked.filter((k) => v[k]).map((k) => [k, v[k]])),
+    }
+    const sent = await send(row)
+    setRes(sent)
+    setSaved(keep(row, sent.ok, { v, status: 'Pending', shared: false }))
+    setBusy(false)
     setDone(text)
     setCopied('')
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -173,12 +187,16 @@ export default function Book() {
     return (
       <section className="band">
         <div className="wrap narrow">
-          <h1>Your request is ready to send</h1>
+          <h1>{res?.ok ? 'Your request has been sent' : 'Your request is ready to send'}</h1>
           <p className="lede">
-            Booking ID <strong>{id}</strong>, status <strong>Pending</strong>. VoltSun has no
-            live booking desk yet, so nothing has been sent. Share this with a team member
-            on WhatsApp, or copy it.{' '}
-            {saved ? <>It is saved under <Link to="/requests">My requests</Link>, where you can also cancel it.</> : 'Your browser did not let us save it, so copy it now.'}
+            Booking ID <strong>{id}</strong>, status <strong>Pending</strong>.{' '}
+            {res?.ok
+              ? <>It has been sent to the VoltSun team, who will reply on {cleanPhone(v.phone)}. VoltSun is a student project and is not trading yet, so the team can answer questions but cannot carry out paid work.</>
+              : res?.offline
+                ? <>VoltSun has no live booking desk yet, so nothing has been sent. Share this with a team member on WhatsApp, or copy it.</>
+                : <>We could not send it: {res?.error} You can try again from My requests, or share it on WhatsApp.</>}
+            {' '}
+            {saved ? <>You can check or cancel it under <Link to="/requests">My requests</Link>.</> : 'Your browser did not let us keep a copy, so note your booking ID.'}
           </p>
           <pre className="ticket">{done}</pre>
           <div className="actions">
@@ -242,8 +260,8 @@ export default function Book() {
                 {quote ? <><p className="big">{quote.price}</p><p>{quote.note}</p></> : <p>We will talk through the details with you, so there is no price here.</p>}
               </div>
               {notes[kind]}
-              <button className="btn">Prepare my request</button>
-              <p className="src">You get a booking ID and a summary to share. Nothing is sent until you share it.</p>
+              <button className="btn" disabled={busy}>{busy ? 'Sending…' : online ? 'Send my request' : 'Prepare my request'}</button>
+              <p className="src">{online ? 'You get a booking ID to check or cancel your request later.' : 'You get a booking ID and a summary to share. Nothing is sent until you share it.'}</p>
             </aside>
           )}
         </form>

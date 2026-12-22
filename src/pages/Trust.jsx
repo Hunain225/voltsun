@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Photo } from '../components/Media.jsx'
 import { byId, contact } from '../data.js'
+import { cleanPhone, online, send } from '../db.js'
+import { newId } from '../requests.js'
 
 const team = [['Syed Umer Shah', 'install'], ['Hunain Naveed', 'care'], ['Hassam Ali', 'charge'], ['Ubaid Raza', 'connect']]
 
@@ -60,8 +62,10 @@ export function About() {
 const topics = ['A question about a service', 'A price or quotation', 'Partnering with VoltSun', 'Something on this website', 'Other']
 
 export function Contact() {
-  const [v, setV] = useState({ name: '', topic: topics[0], msg: '' })
+  const [v, setV] = useState({ name: '', phone: '', topic: topics[0], msg: '' })
   const [ready, setReady] = useState('')
+  const [sent, setSent] = useState(null)
+  const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value })
   const wa = (text) => `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(text)}`
 
@@ -73,17 +77,29 @@ export function Contact() {
           <p className="lede">
             {contact.whatsapp
               ? 'Send us a message on WhatsApp and a team member will reply.'
-              : 'VoltSun is not open yet, so there is no public phone number. We will publish one at launch. Until then, write your message here and share it with a team member.'}
+              : online
+                ? 'VoltSun is not open yet, so there is no public phone number. Send us a message here and a team member will reply on your mobile number.'
+                : 'VoltSun is not open yet, so there is no public phone number. We will publish one at launch. Until then, write your message here and share it with a team member.'}
           </p>
-          <form onSubmit={(e) => { e.preventDefault(); setReady(`Message for VoltSun\nFrom: ${v.name}\nTopic: ${v.topic}\n\n${v.msg}`) }}>
+          <form onSubmit={async (e) => {
+            e.preventDefault()
+            const text = `Message for VoltSun\nFrom: ${v.name}${v.phone ? `\nMobile: ${v.phone}` : ''}\nTopic: ${v.topic}\n\n${v.msg}`
+            setReady(text)
+            if (!online) return
+            setBusy(true)
+            setSent(await send({ id: newId(), kind: 'contact', label: `Message: ${v.topic}`, name: v.name.trim(), phone: v.phone ? cleanPhone(v.phone) : null, message: text, details: { topic: v.topic } }))
+            setBusy(false)
+          }}>
             <div className="fields">
               <label><span>Your name</span><input required minLength="2" value={v.name} onChange={set('name')} /></label>
+              {online && <label><span>Mobile number, for our reply</span><input required type="tel" pattern="(\+92|0)3[0-9]{2}( |-)?[0-9]{7}" title="A Pakistani mobile number, like 0300 1234567" placeholder="0300 1234567" value={v.phone} onChange={set('phone')} /></label>}
               <label><span>Topic</span><select value={v.topic} onChange={set('topic')}>{topics.map((t) => <option key={t}>{t}</option>)}</select></label>
               <label className="full"><span>Your message</span><textarea required minLength="10" rows="5" value={v.msg} onChange={set('msg')} /></label>
             </div>
-            <button className="btn">Prepare my message</button>
+            <button className="btn" disabled={busy}>{busy ? 'Sending…' : online ? 'Send my message' : 'Prepare my message'}</button>
           </form>
-          {ready && (
+          {online && sent && <p className={sent.ok ? 'notice after' : 'form-error after'} role="status">{sent.ok ? 'Thank you. Your message has reached the team.' : sent.error}</p>}
+          {ready && !sent?.ok && !busy && (
             <div className="after" aria-live="polite">
               <pre className="ticket">{ready}</pre>
               <div className="actions">
@@ -109,7 +125,9 @@ export function Contact() {
 const faq = [
   ['Is VoltSun a real company?', 'Not yet. It is a business plan by four students, and this website shows how the company would work. Nothing here is operating today.'],
   ['Are the prices final?', 'No. They come from our reports and from published market prices. Each one is marked as an estimate, a proposed price or a sample.'],
-  ['Does my booking reach anyone?', 'Not automatically. Your request is saved in your browser with a booking ID. It reaches a team member only if you share it, for example on WhatsApp.'],
+  ['Does my booking reach anyone?', online
+    ? 'Yes. It goes to the VoltSun student team, who can reply and answer questions. VoltSun is not trading yet, so it cannot carry out paid work. Check or cancel it any time under My requests.'
+    : 'Not automatically. Your request is saved in your browser with a booking ID. It reaches a team member only if you share it, for example on WhatsApp.'],
   ['Where would VoltSun work?', 'Installation, panel care and EV Connect start in Karachi. The first e-bike charging station is planned for Uthal.'],
   ['How often should solar panels be cleaned?', 'It depends on dust, birds and how much your output drops. Panel Care offers single visits and monthly or quarterly plans, and suggests a schedule after the first visit.'],
   ['Does a wind turbine make sense on my roof?', 'Usually not in Karachi. The average wind is around 4.2 m/s, which is low for power. We sell a turbine only after measuring the wind at your site.'],
@@ -143,9 +161,24 @@ export function Policies() {
         <h2 id="privacy">Privacy</h2>
         <ul className="plain">
           <li>This website has no accounts, no analytics and no advertising trackers.</li>
-          <li>Bookings, reports and partner applications are saved only in your own browser. We do not receive them unless you share them.</li>
-          <li>Your location is read only when you press “Use my location”, and only goes into your own request text.</li>
-          <li>Files you pick in the partner form stay on your device. Only their names are written into the application.</li>
+          {online
+            ? (
+              <>
+                <li>When you send a booking, report, message or partner application, we store what you typed, including your name and mobile number, in our database at Supabase. Only VoltSun team members can read it.</li>
+                <li>We use your details only to reply to that request. We do not sell or share them.</li>
+                <li>Partner documents are stored privately and only the team can open them.</li>
+                <li>Your location is read only when you press “Use my location”, and is sent only as part of that request.</li>
+                <li>A copy of your requests also stays in your browser, so you can find them under My requests.</li>
+                <li>To have your data deleted, send us a message from the <Link to="/contact">contact page</Link> with your booking ID.</li>
+              </>
+            )
+            : (
+              <>
+                <li>Bookings, reports and partner applications are saved only in your own browser. We do not receive them unless you share them.</li>
+                <li>Your location is read only when you press “Use my location”, and only goes into your own request text.</li>
+                <li>Files you pick in the partner form stay on your device. Only their names are written into the application.</li>
+              </>
+            )}
           <li>The site is hosted on Vercel, which keeps standard server logs such as IP addresses for security.</li>
           <li>To delete what is saved, remove it under <Link to="/requests">My requests</Link> or clear your browser data.</li>
         </ul>
@@ -153,7 +186,7 @@ export function Policies() {
         <h2 id="terms">Terms</h2>
         <ul className="plain">
           <li>VoltSun is a proposed business and is not trading. Using this site does not create a contract.</li>
-          <li>A booking is a request. It becomes a booking only when a team member or partner confirms it, after launch.</li>
+          <li>A booking is a request. It becomes a booking only when a team member or partner confirms it. Until VoltSun launches, no paid work is carried out.</li>
           <li>Prices are estimates until you receive a written quotation.</li>
           <li>Partner fees are proposals and may change before launch.</li>
         </ul>

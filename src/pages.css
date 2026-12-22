@@ -442,3 +442,30 @@ summary::-webkit-details-marker { display: none; }
 .fees dt { white-space: nowrap; }
 @media (max-width: 640px) { .fees div { grid-template-columns: 7.2rem 1fr; } .fees dt { font-size: 1.2rem; } }
 .book > div .actions .btn { width: auto; margin-top: 0; }
+
+/* Online forms and the team page */
+.btn:disabled { opacity: .6; cursor: progress; }
+.form-error { padding: .7rem 1rem; border-left: 4px solid #b3221f; background: #fdecea; color: #5c1210; max-width: none; }
+.lookup { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.lookup h2 { font-size: 1.5rem; }
+.lookup .fields { margin-block: 1rem 1.25rem; }
+.team-login { max-width: 420px; }
+.team-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+.team-bar p { margin: 0; }
+.team-bar .actions { margin: 0; }
+.team-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-block: 1.5rem; }
+.team-filter .seg { flex-wrap: wrap; }
+.team-list { border-bottom: 1px solid var(--line); }
+.team-row { padding: 1.25rem 0; border-top: 1px solid var(--line); }
+.team-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.team-top strong { font-size: 1.1rem; }
+.team-who { margin: .5rem 0; }
+.team-row details { margin: .5rem 0; }
+.team-row summary { cursor: pointer; color: var(--blue); font-weight: 580; width: fit-content; }
+.team-row .ticket { margin-top: .6rem; }
+.team-docs { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; }
+.team-edit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin-top: .9rem; }
+.team-edit label { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; font-size: .95rem; }
+.team-edit .grow { flex: 1; min-width: 220px; }
+.team-edit :is(select, input) { min-height: 42px; padding: .4rem .7rem; border: 1.5px solid #7d8db3; border-radius: 8px; background: var(--paper); font-weight: 400; }
+.foot-note a { display: inline; padding: 0; text-decoration: underline; }

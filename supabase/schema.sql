@@ -1,0 +1,127 @@
+-- VoltSun database. Paste all of this into Supabase: SQL Editor > New query > Run.
+-- It is safe to run again: it drops and recreates its own functions and policies.
+
+-- 1. Requests: bookings, partner applications, wrong-information reports and contact messages
+create table if not exists public.requests (
+  id          text primary key check (id ~ '^VS-[A-Z0-9]{6,10}$'),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  kind        text not null check (kind in ('booking', 'partner', 'report', 'contact')),
+  service     text check (service in ('install', 'care', 'charge', 'connect')),
+  label       text check (char_length(label) <= 120),
+  status      text not null default 'Pending'
+              check (status in ('Pending', 'Confirmed', 'Done', 'Cancelled', 'Waiting for review', 'Approved', 'Rejected', 'Received')),
+  name        text check (char_length(name) <= 100),
+  phone       text check (phone ~ '^03[0-9]{9}$'),
+  area        text check (char_length(area) <= 200),
+  details     jsonb not null default '{}' check (pg_column_size(details) < 8000),
+  message     text not null check (char_length(message) <= 4000),
+  files       text[] not null default '{}' check (cardinality(files) <= 5),
+  team_note   text check (char_length(team_note) <= 1000)
+);
+create index if not exists requests_created on public.requests (created_at desc);
+create index if not exists requests_phone on public.requests (phone, created_at);
+
+-- 2. Team members: emails of people who may read and update requests.
+--    Add yours at the bottom of this file, or later with:
+--    insert into public.team (email) values ('name@example.com');
+create table if not exists public.team (email text primary key);
+
+alter table public.requests enable row level security;
+alter table public.team enable row level security;  -- no policies: nobody can read it through the API
+
+create or replace function public.is_team() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.team where lower(email) = lower(auth.jwt() ->> 'email'))
+$$;
+
+-- 3. New rows: the server sets the status and times, and slows down floods
+create or replace function public.on_new_request() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.phone is not null and (
+    select count(*) from public.requests where phone = new.phone and created_at > now() - interval '1 hour'
+  ) >= 5 then
+    raise exception 'Too many requests from this number. Please try again in an hour.';
+  end if;
+  if (select count(*) from public.requests where created_at > now() - interval '10 minutes') >= 60 then
+    raise exception 'We are receiving a lot of requests right now. Please try again in a few minutes.';
+  end if;
+  new.created_at := now();
+  new.updated_at := now();
+  new.team_note := null;
+  new.status := case new.kind when 'partner' then 'Waiting for review' when 'booking' then 'Pending' else 'Received' end;
+  return new;
+end $$;
+
+drop trigger if exists on_new_request on public.requests;
+create trigger on_new_request before insert on public.requests
+  for each row execute function public.on_new_request();
+
+create or replace function public.on_update_request() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := now();
+  new.id := old.id;
+  new.created_at := old.created_at;
+  return new;
+end $$;
+
+drop trigger if exists on_update_request on public.requests;
+create trigger on_update_request before update on public.requests
+  for each row execute function public.on_update_request();
+
+-- 4. Who can do what
+drop policy if exists "anyone can send a request" on public.requests;
+create policy "anyone can send a request" on public.requests
+  for insert to anon, authenticated with check (kind in ('booking', 'partner', 'report', 'contact'));
+
+drop policy if exists "team can read requests" on public.requests;
+create policy "team can read requests" on public.requests
+  for select to authenticated using (public.is_team());
+
+drop policy if exists "team can update requests" on public.requests;
+create policy "team can update requests" on public.requests
+  for update to authenticated using (public.is_team()) with check (public.is_team());
+
+-- 5. Customers check or cancel their own request with its ID and their mobile number
+create or replace function public.request_status(p_id text, p_phone text)
+returns table (id text, label text, service text, kind text, status text, created_at timestamptz, updated_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select r.id, r.label, r.service, r.kind, r.status, r.created_at, r.updated_at
+  from public.requests r
+  where r.id = upper(trim(p_id)) and r.phone is not null and r.phone = p_phone
+$$;
+
+create or replace function public.cancel_request(p_id text, p_phone text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare s text;
+begin
+  update public.requests set status = 'Cancelled'
+  where id = upper(trim(p_id)) and phone is not null and phone = p_phone
+    and kind = 'booking' and status in ('Pending', 'Confirmed')
+  returning status into s;
+  return s;
+end $$;
+
+grant execute on function public.request_status(text, text) to anon, authenticated;
+grant execute on function public.cancel_request(text, text) to anon, authenticated;
+grant execute on function public.is_team() to authenticated;
+
+-- 6. Partner documents: anyone can upload into a folder named after their application ID,
+--    only the team can open them. 5 MB per file, PDF or images.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('partner-docs', 'partner-docs', false, 5242880, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "anyone can upload partner documents" on storage.objects;
+create policy "anyone can upload partner documents" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'partner-docs' and (storage.foldername(name))[1] ~ '^VS-[A-Z0-9]{6,10}$');
+
+drop policy if exists "team can open partner documents" on storage.objects;
+create policy "team can open partner documents" on storage.objects
+  for select to authenticated using (bucket_id = 'partner-docs' and public.is_team());
+
+-- 7. Your team. Change the email to the one you will log in with, then run.
+-- insert into public.team (email) values ('your-email@example.com') on conflict do nothing;
