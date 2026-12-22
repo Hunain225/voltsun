@@ -277,3 +277,27 @@ th, td { border-bottom-color: var(--line); }
   .book-modes button { flex: 1; justify-content: center; padding-inline: .5rem; }
   .subnav a.sub-book { margin-left: 0; }
 }
+
+/* Care: bird-proofing demo */
+.birds-toy .wipe-stage { box-shadow: var(--shadow); }
+.birds-toy .bird { transition: transform 1.3s cubic-bezier(.55, 0, .85, .35), opacity 1.1s; }
+.birds-toy.guarded .bird { transform: translate(var(--fx), -440px); opacity: 0; }
+.birds-toy .mess { transition: opacity .8s .7s; }
+.birds-toy.guarded .mess { opacity: 0; }
+.birds-toy .mesh { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); transition: transform 1.1s .45s cubic-bezier(.3, .7, .3, 1); }
+.birds-toy.guarded .mesh { transform: scaleX(1); }
+.birds-toy.guarded .mess, .birds-toy.guarded .bird { transition-delay: 0s; }
+.bird-state { margin: .1rem 0 .25rem; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 720; letter-spacing: -0.02em; color: var(--ink); }
+.bird-checks { list-style: none; margin: 1rem 0 1.4rem; padding: 0; display: grid; gap: .9rem; }
+.bird-checks li { display: flex; gap: .75rem; align-items: flex-start; }
+.bird-checks strong { display: block; font-weight: 620; }
+.bird-checks small { display: block; margin-top: .1rem; color: var(--muted); font-size: .9375rem; line-height: 1.45; }
+.bird-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: .05rem; border-radius: 99px; color: #fff; font-size: .875rem; font-weight: 800; transition: background .4s; }
+.bird-checks .bad .bird-mark { background: #c2410c; }
+.bird-checks .ok .bird-mark { background: #15803d; }
+.birds-h { margin: clamp(2.5rem, 5vw, 3.5rem) 0 1.25rem; font-size: 1.3rem; }
+.birds-safe { margin: 1.75rem 0 .5rem; padding: 1rem 1.2rem; border-left: 3px solid #15803d; border-radius: 0 10px 10px 0; background: var(--paper); }
+.tick-help { margin: .35rem 0 0 1.9rem; color: var(--muted); font-size: .9375rem; }
+@media (prefers-reduced-motion: reduce) {
+  .birds-toy .bird, .birds-toy .mess, .birds-toy .mesh { transition: none; }
+}

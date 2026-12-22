@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Next, ServiceHead, Steps } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
-import { Range, WipePanel } from '../components/Toys.jsx'
+import { BirdGuard, Range, WipePanel } from '../components/Toys.jsx'
 import { care, estimate, rs } from '../data.js'
 
 const plans = [
@@ -39,6 +39,25 @@ export default function Care() {
         </div>
       </section>
 
+      <section className="band band-mist" id="birds">
+        <div className="wrap">
+          <h2>Pigeons love the space under your panels</h2>
+          <p className="intro">
+            The gap under a solar panel is shady, dry and safe, so pigeons move in, build nests and
+            cover the glass in droppings. Bird-proofing closes that gap with a mesh. Try it on this roof.
+          </p>
+          <BirdGuard />
+          <h3 className="birds-h">How we bird-proof a roof</h3>
+          <Steps items={[
+            ['Clear out', 'We remove nests, feathers and droppings, then wash the panels.'],
+            ['Fit the mesh', 'A strong coated mesh is clipped to the panel frames all the way round. Nothing is drilled into the panels.'],
+            ['Check and report', 'We check the cables and fixings and send you before and after photos.'],
+          ]} />
+          <p className="birds-safe"><strong>The birds are not harmed.</strong> They simply cannot get under the panels any more, so they settle somewhere else.</p>
+          <p className="src">The picture is a demonstration. Bird-proofing is a proposed add-on from {rs(care.birdproof)}, paid once and confirmed after we see your roof.</p>
+        </div>
+      </section>
+
       <section className="band">
         <div className="wrap split">
           <div>
@@ -55,8 +74,9 @@ export default function Care() {
             </fieldset>
             <label className="tick">
               <input type="checkbox" checked={birds} onChange={() => setBirds(!birds)} />
-              Add bird-proof mesh, from {rs(care.birdproof)} once
+              Add bird-proofing, from {rs(care.birdproof)} once
             </label>
+            <p className="tick-help">Keeps pigeons from nesting under your panels. <a href="#birds">How it works</a></p>
           </div>
           <div className="result" aria-live="polite">
             <p>{p.note}</p>

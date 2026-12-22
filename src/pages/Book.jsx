@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { byId, connectors, estimate, sampleStations, services, slots, solarSystems } from '../data.js'
+import { byId, care, connectors, estimate, sampleStations, services, slots, solarSystems } from '../data.js'
 import { cleanPhone, online, send } from '../db.js'
 import { keep, load, newId, put } from '../requests.js'
 import { Steps, SubNav } from '../components/Bits.jsx'
@@ -20,7 +20,7 @@ const asks = {
   care: [
     ['panels', 'Number of panels', 'number', null, true, { min: 1, max: 500 }],
     ['plan', 'How often', 'select', [['visit', 'One visit'], ['monthly', 'Monthly plan'], ['quarterly', 'Quarterly plan']]],
-    ['birds', 'Bird-proof mesh', 'select', [['', 'No'], ['1', 'Yes']]],
+    ['birds', 'Bird-proofing (keeps pigeons from nesting under panels)', 'select', [['', 'No, cleaning only'], ['1', `Yes, add it (from Rs ${care.birdproof.toLocaleString('en-US')}, once)`]]],
   ],
   bay: [
     ['bike', 'E-bike model (optional)', 'text'],

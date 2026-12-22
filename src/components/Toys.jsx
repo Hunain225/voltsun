@@ -132,6 +132,110 @@ export function WipePanel() {
   )
 }
 
+/* ---- Care: pigeons under the panels, and the mesh that keeps them out ---- */
+
+function Pigeon({ x, y, s = 1, flip, fx = 0, d = 0 }) {
+  return (
+    <g className="bird" style={{ '--fx': `${fx}px`, transitionDelay: `${d}s` }}>
+      <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
+        <path d="M-30 2 L-54 -4 L-50 12 Z" fill="#6b7383" />
+        <ellipse cx="0" cy="0" rx="34" ry="20" fill="#a3abb9" />
+        <path d="M-14 -6 Q4 -18 22 -6 Q4 6 -16 4 Z" fill="#7f8898" />
+        <path d="M-12 -2 h22 M-8 3 h18" stroke="#5f6878" strokeWidth="2.5" />
+        <circle cx="27" cy="-18" r="12" fill="#8f98a8" />
+        <path d="M17 -9 Q27 -2 36 -9" stroke="#5e9f8f" strokeWidth="6" fill="none" />
+        <circle cx="31" cy="-21" r="2.6" fill="#1b1f27" />
+        <path d="M38 -19 L48 -16 L38 -13 Z" fill="#e0a96d" />
+        <path d="M-5 18 v10 M8 18 v10" stroke="#d27a6b" strokeWidth="3.5" strokeLinecap="round" />
+      </g>
+    </g>
+  )
+}
+
+// Panel face corners: top edge from 170 to 790 at y 90, bottom edge from 80 to 880 at y 290
+const face = (u, v) => [170 - 90 * v + (620 + 180 * v) * u, 90 + 200 * v]
+const spots = [[.12, .3], [.2, .62], [.33, .2], [.41, .78], [.52, .45], [.6, .15], [.68, .7], [.77, .35], [.86, .82], [.27, .9], [.93, .5]]
+
+export function BirdGuard() {
+  const [on, setOn] = useState(false)
+  const rows = on
+    ? [
+        ['Nesting under the panels', 'The gap is closed, so there is nowhere to nest.'],
+        ['Droppings on the glass', 'Cleaned off during the visit, with no nest above to bring more.'],
+        ['Cables under the panels', 'Covered by the mesh and checked by the team.'],
+      ]
+    : [
+        ['Nesting under the panels', 'The shady gap is a safe, warm place for a nest.'],
+        ['Droppings on the glass', 'They block sunlight, and rain does not wash them off.'],
+        ['Cables under the panels', 'Nests and droppings sit right on top of the wiring.'],
+      ]
+  return (
+    <div className={`wipe birds-toy ${on ? 'guarded' : ''}`}>
+      <div className="wipe-stage">
+        <svg viewBox="0 0 960 520" aria-hidden="true">
+          <defs>
+            <linearGradient id="bg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#cddff4" /><stop offset="1" stopColor="#eef3fa" /></linearGradient>
+            <linearGradient id="bg-gap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#141b2b" /><stop offset="1" stopColor="#353f53" /></linearGradient>
+            <linearGradient id="bg-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2b4fae" /><stop offset="1" stopColor="#14275e" /></linearGradient>
+            <pattern id="bg-mesh" width="18" height="18" patternUnits="userSpaceOnUse">
+              <path d="M0 0L18 18M18 0L0 18" stroke="#d6dce6" strokeWidth="1.8" />
+            </pattern>
+          </defs>
+          <rect width="960" height="520" fill="url(#bg-sky)" />
+          <rect y="420" width="960" height="100" fill="#d3d8e0" />
+          <rect y="420" width="960" height="6" fill="#bcc3ce" />
+          <rect x="80" y="302" width="800" height="118" fill="url(#bg-gap)" />
+          {[110, 473, 836].map((x) => <rect key={x} x={x} y="302" width="14" height="118" fill="#8c95a5" />)}
+          <polygon points="170,90 790,90 880,290 80,290" fill="url(#bg-glass)" />
+          <g stroke="#7f9be0" strokeOpacity=".45" strokeWidth="2">
+            {[1, 2, 3, 4, 5].map((i) => <line key={i} x1={face(i / 6, 0)[0]} y1="90" x2={face(i / 6, 1)[0]} y2="290" />)}
+            {[1, 2].map((j) => <line key={j} x1={face(0, j / 3)[0]} y1={face(0, j / 3)[1]} x2={face(1, j / 3)[0]} y2={face(1, j / 3)[1]} />)}
+          </g>
+          <polygon points="170,90 790,90 880,290 80,290" fill="none" stroke="#c9d0db" strokeWidth="6" strokeLinejoin="round" />
+          <rect x="80" y="290" width="800" height="12" fill="#9aa3b2" />
+          <g className="mess">
+            {spots.map(([u, v], i) => {
+              const [x, y] = face(u, v)
+              return <g key={i}><ellipse cx={x} cy={y} rx={9 + (i % 3) * 4} ry={6 + (i % 2) * 3} fill="#f3f0e8" /><circle cx={x + 3} cy={y - 1} r="3" fill="#b9b2a3" /></g>
+            })}
+            <g transform="translate(330 412)">
+              <ellipse rx="56" ry="11" fill="#7a5b38" />
+              <path d="M-50 -4 L40 -12 M-40 -10 L52 0 M-30 4 L46 -8 M-56 2 L20 -14" stroke="#a5834f" strokeWidth="3.5" strokeLinecap="round" />
+              <ellipse cx="-6" cy="-9" rx="9" ry="6.5" fill="#f4efe4" /><ellipse cx="10" cy="-9" rx="9" ry="6.5" fill="#ece5d6" />
+            </g>
+            <path d="M640 440 q10 -8 22 -2 M700 452 q8 -6 18 0" stroke="#f3f0e8" strokeWidth="4" fill="none" strokeLinecap="round" />
+          </g>
+          <Pigeon x={215} y={384} s={0.85} flip fx={-160} d={0.1} />
+          <Pigeon x={590} y={390} s={0.9} fx={220} />
+          <Pigeon x={640} y={67} s={0.78} fx={160} d={0.25} />
+          <g className="mesh">
+            <rect x="80" y="302" width="800" height="118" fill="url(#bg-mesh)" />
+            <rect x="80" y="302" width="800" height="118" fill="none" stroke="#e7ebf1" strokeWidth="4" />
+            {[100, 300, 500, 700, 860].map((x) => <rect key={x} x={x - 6} y="296" width="12" height="12" rx="2" fill="#f5b210" />)}
+          </g>
+        </svg>
+      </div>
+      <div className="wipe-side" aria-live="polite">
+        <p>This roof</p>
+        <p className="bird-state">{on ? 'Bird-proofed' : 'Pigeons moving in'}</p>
+        <ul className="bird-checks">
+          {rows.map(([t, d]) => (
+            <li key={t} className={on ? 'ok' : 'bad'}>
+              <span className="bird-mark" aria-hidden="true">{on ? '\u2713' : '!'}</span>
+              <span><strong>{t}</strong><small>{d}</small><span className="vh">{on ? 'Protected.' : 'Problem.'}</span></span>
+            </li>
+          ))}
+        </ul>
+        <div className="actions">
+          {on
+            ? <button type="button" className="btn btn-ghost" onClick={() => setOn(false)}>Take the mesh off</button>
+            : <button type="button" className="btn" onClick={() => setOn(true)}>Fit the mesh</button>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ---- Install: panels appear on the roof as the size changes ---- */
 
 export function Roof({ kw, battery }) {
