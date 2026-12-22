@@ -19,6 +19,7 @@ const titles = {
   ...Object.fromEntries(services.flatMap((s) => [
     [s.path, `${s.name} | VoltSun`],
     ...s.pages.map(([slug, label]) => [`${s.path}/${slug}`, `${label}: ${s.name} | VoltSun`]),
+    [`${s.path}/book`, `Book: ${s.name} | VoltSun`],
   ])),
 }
 
@@ -55,7 +56,7 @@ function Drop({ s, open, setOpen }) {
           <li><NavLink end to={s.path}>Overview</NavLink></li>
           {s.pages.map(([slug, label]) => <li key={slug}><NavLink to={`${s.path}/${slug}`}>{label}</NavLink></li>)}
         </ul>
-        <Link className="drop-book" to={`/book?service=${s.id}`}>Book {s.short} <span aria-hidden="true">→</span></Link>
+        <Link className="drop-book" to={`${s.path}/book`}>Book {s.short} <span aria-hidden="true">→</span></Link>
       </div>
     </div>
   )

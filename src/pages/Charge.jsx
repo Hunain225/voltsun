@@ -42,7 +42,7 @@ export default function Charge() {
               <div><dt>Delivery riders</dt><dd>A quick top-up in the middle of a shift.</dd></div>
               <div><dt>Students</dt><dd>Plug in, go to class, come back to a charged bike.</dd></div>
               <div><dt>Daily commuters</dt><dd>A charging point when the office has none.</dd></div>
-              <div><dt>Shop owners</dt><dd>Host a station and bring riders to your door. <Link to="/book?service=charge&type=host">Offer a site</Link></dd></div>
+              <div><dt>Shop owners</dt><dd>Host a station and bring riders to your door. <Link to="/charge/book?type=host">Offer a site</Link></dd></div>
             </dl>
           </div>
           <Photo n="charge-plug" alt="A yellow electric scooter and a red electric motorcycle at a charging point" />

@@ -25,7 +25,7 @@ export default function Info() {
       <Blocks blocks={c.blocks} />
       {next
         ? <Next to={`${s.path}/${next[0]}`} label={`Go to ${next[1]}`}>Next in {s.name}</Next>
-        : <Next to={`/book?service=${service}`} label="Book this service">That is the whole plan. Ready to try it?</Next>}
+        : <Next to={`/${service}/book`} label="Book this service">That is the whole plan. Ready to try it?</Next>}
     </div>
   )
 }

@@ -39,7 +39,7 @@ export default function Install() {
                   A market estimate from Mastoor Energy, November 2026. It is not our quotation.
                   Your price depends on the roof, cable length and brand.
                 </p>
-                <Link className="btn" to={`/book?service=install&size=${size}`}>Ask for a site survey</Link>
+                <Link className="btn" to={`/install/book?size=${size}`}>Ask for a site survey</Link>
               </div>
             </div>
             <Roof kw={s.kw} battery={s.type === 'Hybrid'} />

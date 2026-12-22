@@ -61,7 +61,7 @@ export default function Wind() {
                   ? `${4 - yes} more ${4 - yes === 1 ? 'point needs' : 'points need'} an answer before a turbine is safe to plan.`
                   : 'Without measured wind, we would not sell you a turbine.'}
             </p>
-            <Link className="btn" to={yes === 4 ? '/book?service=install&size=wind' : '/install'}>
+            <Link className="btn" to={yes === 4 ? '/install/book?size=wind' : '/install'}>
               {yes === 4 ? 'Book a wind assessment' : 'Look at solar'}
             </Link>
           </div>
@@ -128,7 +128,7 @@ export default function Wind() {
         </div>
       </section>
 
-      <Next to="/book?service=install&size=wind" label="Book a wind assessment">Want us to check your site?</Next>
+      <Next to="/install/book?size=wind" label="Book a wind assessment">Want us to check your site?</Next>
     </>
   )
 }

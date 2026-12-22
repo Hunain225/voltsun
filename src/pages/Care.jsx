@@ -63,7 +63,7 @@ export default function Care() {
             <p className="big">{estimate('care', { panels, plan }).price}</p>
             <p>{why}</p>
             {birds && <p>Plus bird-proofing from {rs(care.birdproof)}, paid once.</p>}
-            <Link className="btn" to={`/book?service=care&panels=${panels}&plan=${plan}${birds ? '&birds=1' : ''}`}>Book a cleaning</Link>
+            <Link className="btn" to={`/care/book?panels=${panels}&plan=${plan}${birds ? '&birds=1' : ''}`}>Book a cleaning</Link>
             <p className="src">Proposed prices, to be confirmed through our field survey. Shops, schools and factories get a custom quotation.</p>
           </div>
         </div>

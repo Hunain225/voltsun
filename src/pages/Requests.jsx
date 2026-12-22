@@ -126,7 +126,7 @@ export default function Requests() {
                     <div className="actions">
                       {online && r.row && !r.sent && status !== 'Cancelled' && <button type="button" className="btn btn-sm" onClick={() => retry(r)}>Send to the team</button>}
                       {status !== 'Cancelled' && <a className={`btn btn-sm ${online ? 'btn-ghost' : ''}`} href={`https://wa.me/?text=${encodeURIComponent(r.text)}`} target="_blank" rel="noreferrer" onClick={() => change(r, { shared: true })}>Share on WhatsApp</a>}
-                      {open && booking && !r.sent && r.v && <Link className="btn btn-ghost btn-sm" to={`/book?edit=${r.id}`}>Change</Link>}
+                      {open && booking && !r.sent && r.v && <Link className="btn btn-ghost btn-sm" to={`/${r.service}/book?edit=${r.id}`}>Change</Link>}
                       {open && booking && <button type="button" className="btn btn-ghost btn-sm" onClick={() => cancel(r)}>Cancel booking</button>}
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(r)}>Remove</button>
                     </div>

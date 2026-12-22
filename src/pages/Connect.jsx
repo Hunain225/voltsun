@@ -64,7 +64,7 @@ function StationCard({ st }) {
       <div className="actions">
         {st.status === 'Offline'
           ? <span className="btn btn-off" aria-disabled="true">Offline, booking closed</span>
-          : <Link className="btn" to={`/book?service=connect&type=station&station=${st.id}&plug=${encodeURIComponent(st.plug)}`}>Book a slot</Link>}
+          : <Link className="btn" to={`/connect/book?type=station&station=${st.id}&plug=${encodeURIComponent(st.plug)}`}>Book a slot</Link>}
         <a className="btn btn-ghost" href={directions(st)} target="_blank" rel="noreferrer">Get directions</a>
       </div>
       <Report key={st.id} st={st} />
@@ -193,7 +193,7 @@ export default function Connect() {
             <strong>High voltage can kill.</strong> Never open the battery pack or touch the
             orange cables. Only trained technicians should work on them.
           </div>
-          <Link className="btn after" to="/book?service=connect&type=technician">Describe your fault</Link>
+          <Link className="btn after" to="/connect/book?type=technician">Describe your fault</Link>
         </div>
       </section>
 

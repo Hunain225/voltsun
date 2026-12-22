@@ -16,6 +16,7 @@ export function SubNav({ id }) {
       <div className="wrap">
         <NavLink end to={s.path}>Overview</NavLink>
         {s.pages.map(([slug, label]) => <NavLink key={slug} to={`${s.path}/${slug}`}>{label}</NavLink>)}
+        <NavLink className="sub-book" to={`${s.path}/book`}>Book</NavLink>
       </div>
     </nav>
   )
@@ -35,7 +36,7 @@ export function ServiceHead({ id, title, children }) {
           <h1>{title}</h1>
             <p className="lede">{children}</p>
             <div className="actions">
-              <Link className="btn btn-lg" to={`/book?service=${id}`}>{id === 'connect' ? 'Book EV help' : 'Book this service'}</Link>
+              <Link className="btn btn-lg" to={`${s.path}/book`}>{id === 'connect' ? 'Book EV help' : 'Book this service'}</Link>
               {s.pages.some(([p]) => p === 'plan')
                 ? <Link className="btn btn-lg btn-light" to={`${s.path}/plan`}>See the plan</Link>
                 : <Link className="btn btn-lg btn-light" to={`${s.path}/${s.pages[0][0]}`}>Read the idea</Link>}

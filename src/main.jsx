@@ -18,7 +18,7 @@ import Partners from './pages/Partners.jsx'
 import Team from './pages/Team.jsx'
 import { About, Contact, Faq, Policies } from './pages/Trust.jsx'
 import Plan from './pages/Plan.jsx'
-import Book from './pages/Book.jsx'
+import Book, { ServiceBook } from './pages/Book.jsx'
 import Requests from './pages/Requests.jsx'
 import Credits from './pages/Credits.jsx'
 import NotFound from './pages/NotFound.jsx'
@@ -46,6 +46,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="requests" element={<Requests />} />
           <Route path="credits" element={<Credits />} />
           {/* /care/idea, /charge/plan and so on, built from src/content */}
+          {['install', 'care', 'charge', 'connect'].map((s) => <Route key={s} path={`${s}/book`} element={<ServiceBook service={s} />} />)}
           <Route path=":service/:page" element={<Info />} />
           <Route path="*" element={<NotFound />} />
         </Route>

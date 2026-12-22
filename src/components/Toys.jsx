@@ -348,7 +348,7 @@ export function RescueDemo() {
         <button type="button" className="btn btn-ghost" onClick={() => { setStep(step === rescue.length - 1 ? 0 : step); setAuto(!auto) }}>
           {auto ? 'Pause' : step === rescue.length - 1 ? 'Play again' : 'Play the steps'}
         </button>
-        <Link className="btn" to="/book?service=connect&type=mobile">Request mobile charging</Link>
+        <Link className="btn" to="/connect/book?type=mobile">Request mobile charging</Link>
       </div>
     </div>
   )
