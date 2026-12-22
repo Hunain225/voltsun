@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Next, ServiceHead, Steps } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
-import { BirdGuard, Range, WipePanel } from '../components/Toys.jsx'
+import { Range, WipePanel } from '../components/Toys.jsx'
+import { BirdGuard } from '../components/Scenes.jsx'
 import { care, estimate, rs } from '../data.js'
 
 const plans = [

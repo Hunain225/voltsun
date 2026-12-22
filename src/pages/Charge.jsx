@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Next, ServiceHead, Steps } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
 import { BaySim } from '../components/Toys.jsx'
+import { SolarBay } from '../components/Scenes.jsx'
 
 export default function Charge() {
   return (
@@ -10,6 +11,15 @@ export default function Charge() {
         A public station with five metered bays. Solar panels fill a battery, so
         charging continues through load-shedding.
       </ServiceHead>
+
+      <section className="band band-mist">
+        <div className="wrap">
+          <h2>Ride in on empty, ride out charged</h2>
+          <p className="intro">A rider with a flat battery and nowhere to charge. Press the button to bring them to the station.</p>
+          <SolarBay />
+          <p className="src block-note">The picture is a demonstration of the planned station in Uthal.</p>
+        </div>
+      </section>
 
       <section className="band">
         <div className="wrap">
@@ -45,12 +55,12 @@ export default function Charge() {
               <div><dt>Shop owners</dt><dd>Host a station and bring riders to your door. <Link to="/charge/book?type=host">Offer a site</Link></dd></div>
             </dl>
           </div>
-          <Photo n="charge-plug" alt="A yellow electric scooter and a red electric motorcycle at a charging point" />
+          <Photo n="karachi-road" alt="Motorbikes, rickshaws and cars on a busy road in Karachi" />
         </div>
       </section>
 
       <section className="band band-mist">
-        <div className="wrap with-photo flip">
+        <div className="wrap narrow">
           <div>
             <h2>One station first</h2>
             <p>
@@ -64,7 +74,6 @@ export default function Charge() {
               <li>Grid backup for cloudy days</li>
             </ul>
           </div>
-          <Photo n="charge-canopy" alt="Electric scooters parked under small solar canopies at a charging station" cap="A solar scooter station in India, similar in idea to ours" />
         </div>
       </section>
 

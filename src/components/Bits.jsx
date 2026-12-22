@@ -22,7 +22,7 @@ export function SubNav({ id }) {
   )
 }
 
-const heroPhoto = { install: 'install-roof', care: 'care-array', charge: 'charge-canopy', connect: 'ev-station' }
+const heroPhoto = { install: 'install-lift', care: 'care-array', charge: 'charge-carport', connect: 'ev-post' }
 
 export function ServiceHead({ id, title, children }) {
   const s = byId[id]

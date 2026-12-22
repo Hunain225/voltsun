@@ -22,7 +22,7 @@ export default {
       {
         kind: 'photo', title: 'Find and book a charging station', tone: 'mist',
         list: ['Stations on a map, with search by location', 'Rate, power, connector, hours and contact details where verified', 'Station status and booking requests', 'An estimated cost from the energy needed and the rate per kWh', 'Ratings and feedback'],
-        photo: 'ev-station', alt: 'A covered electric car charging station in Hyderabad at night', cap: 'A public charging station in Hyderabad, India',
+        photo: 'ev-green', alt: 'An electric car plugged into a public fast charger',
       },
       {
         kind: 'photo', title: 'Call for a mobile charge', flip: true,
@@ -65,7 +65,7 @@ export default {
       {
         kind: 'photo', title: 'Who it is for',
         body: ['Drivers: private EV owners who need charging, emergency help or repairs.', 'Partners: charging-station operators, mobile charging providers, roadside companies, workshops and technicians.', 'The first launch area will be a major city, chosen after mapping its stations, partners and demand.'],
-        photo: 'ev-pair', alt: 'Two electric cars parked in green charging bays',
+        photo: 'art-connect', alt: 'Drawing of a mobile charging van topping up an electric car at the roadside',
       },
       {
         kind: 'list', title: 'What must be checked before launch', tone: 'mist',
@@ -82,8 +82,8 @@ export default {
     label: 'Business plan',
     title: 'Earn from partners, grow in five phases',
     lead: 'Providers pay to be listed and booked. Drivers are never charged a fee they were not told about.',
-    photo: 'ev-station',
-    alt: 'A covered electric car charging station at night',
+    photo: 'ev-plug',
+    alt: 'A charging cable plugged into the side of an electric car',
     blocks: [
       {
         kind: 'table', title: 'How it earns', wide: true,

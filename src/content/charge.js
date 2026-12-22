@@ -6,18 +6,18 @@ export default {
     label: 'The idea',
     title: 'E-bikes are here. Places to charge them are not.',
     lead: 'Many riders have no safe place to charge outside home. A solar station gives them one, even during load-shedding.',
-    photo: 'charge-plug',
-    alt: 'A yellow electric scooter and a red electric motorcycle at a charging point',
+    photo: 'karachi-road',
+    alt: 'Motorbikes, rickshaws and cars on a busy road in Karachi',
     blocks: [
       {
         kind: 'photo', title: 'The problem riders face',
         list: ['More people ride electric bikes each year', 'Few safe places to charge away from home', 'Electricity is costly', 'Load-shedding interrupts charging'],
-        photo: 'charge-scooters', alt: 'A row of new electric scooters in a showroom',
+        photo: 'art-charge', alt: 'Drawing of an e-bike charging in a bay under a solar canopy',
       },
       {
         kind: 'photo', title: 'The idea: charge from the sun', tone: 'mist', flip: true,
         body: ['A public station with charging bays under solar panels. Riders pay a small fee for each charge.', 'It belongs where bikes already stop: markets, campus areas, shops and busy roads.'],
-        photo: 'charge-canopy', alt: 'Electric scooters parked under small solar canopies at a charging station', cap: 'A solar scooter station in India, similar in idea to ours',
+        photo: 'charge-carport', alt: 'Parking bays under a roof of solar panels', cap: 'A solar canopy over parking bays. Ours would be smaller and built for e-bikes.',
       },
       {
         kind: 'defs', title: 'Who will use it',
@@ -100,8 +100,8 @@ export default {
     label: 'Business plan',
     title: 'One station, then decide',
     lead: 'Affordable, convenient e-bike charging from solar energy. It starts with five bays in Uthal.',
-    photo: 'charge-row',
-    alt: 'A row of red electric scooters parked at a rental point outside a shop',
+    photo: 'art-charge',
+    alt: 'Drawing of an e-bike charging in a bay under a solar canopy',
     blocks: [
       {
         kind: 'defs', title: 'The offer',
@@ -139,7 +139,7 @@ export default {
       {
         kind: 'photo', title: 'Keeping it running', flip: true,
         list: ['A bay check and charge record every day', 'A feedback review every week', 'A technician visit every month'],
-        photo: 'care-inverter', alt: 'A technician checking an inverter display',
+        photo: 'care-brush', alt: 'A worker cleaning solar panels with a long soft brush',
       },
       {
         kind: 'text', title: 'Paying for it', tone: 'mist',

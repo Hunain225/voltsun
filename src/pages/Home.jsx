@@ -27,7 +27,7 @@ const team = [
   ['Ubaid Raza', 'connect'],
 ]
 
-const doorPhotos = { install: 'install-lift', care: 'care-brush', charge: 'charge-canopy', connect: 'ev-pair' }
+const doorPhotos = { install: 'install-lift', care: 'care-brush', charge: 'charge-carport', connect: 'ev-green' }
 
 // Four photo panels. The open one widens to show the pages inside that service.
 function Doors() {
@@ -60,7 +60,7 @@ export default function Home() {
   return (
     <>
       <section className="hero-photo hero-home" data-time={time}>
-        <img src="/photos/install-roof.webp" srcSet="/photos/install-roof-s.webp 640w, /photos/install-roof.webp 1280w" sizes="100vw" alt="" fetchPriority="high" />
+        <img src="/photos/care-array.webp" srcSet="/photos/care-array-s.webp 640w, /photos/care-array.webp 1280w" sizes="100vw" alt="" fetchPriority="high" />
         <div className="wrap hero-grid">
         <div className="hero-copy">
           <p className="eyebrow">Solar and EV services for Karachi</p>

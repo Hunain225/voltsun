@@ -29,7 +29,7 @@ export default {
       {
         kind: 'photo', title: 'Four services under one name',
         list: ['Solar installation: load check, survey, design, fitting and testing', 'Solar care: cleaning, inspections and fault finding, now run by Hunain’s team', 'Small wind installation, only where the site suits it', 'Wind turbine care: blades, tower, controller and wiring'],
-        photo: 'install-roof', alt: 'Two workers in helmets and safety vests beside solar panels on a house roof',
+        photo: 'art-install', alt: 'Drawing of a house with solar panels on its flat roof and a battery beside it',
       },
       {
         kind: 'defs', title: 'Is it a real opportunity?', tone: 'mist',

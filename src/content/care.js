@@ -57,8 +57,8 @@ export default {
     label: 'Feasibility',
     title: 'Can a cleaning team pay for itself?',
     lead: 'Yes, on paper. It needs about Rs 320,000 to start and 2 to 3 visits a day to cover its costs.',
-    photo: 'care-inverter',
-    alt: 'A technician checking the display on a solar inverter',
+    photo: 'care-brush',
+    alt: 'A worker cleaning solar panels with a long soft brush',
     blocks: [
       {
         kind: 'defs', title: 'Four tests, four answers',

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import photos from '../content/photos.json'
+import { arts } from './Scenes.jsx'
 
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -21,10 +22,11 @@ export function useInView(margin = '0px 0px -12% 0px') {
 export function Photo({ n, alt, cap, eager, sizes = '(max-width: 900px) 100vw, 560px', className = '' }) {
   const [ref, seen] = useInView()
   const p = photos[n]
+  const art = arts[n]
   return (
-    <figure ref={ref} className={`photo ${seen || eager ? 'in' : ''} ${className}`}>
+    <figure ref={ref} className={`photo ${art ? 'photo-art' : ''} ${seen || eager ? 'in' : ''} ${className}`}>
       <span className="photo-box">
-        <img
+        {art ? art(alt) : <img
           src={`/photos/${n}.webp`}
           srcSet={`/photos/${n}-s.webp 640w, /photos/${n}.webp ${p.w}w`}
           sizes={sizes}
@@ -32,7 +34,7 @@ export function Photo({ n, alt, cap, eager, sizes = '(max-width: 900px) 100vw, 5
           height={p.h}
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
-        />
+        />}
       </span>
       {cap && <figcaption>{cap}</figcaption>}
     </figure>

@@ -331,7 +331,7 @@ summary::-webkit-details-marker { display: none; }
 .drop-head strong { display: block; color: var(--ink); font-weight: 680; font-size: 1rem; }
 .nav .drop a { display: block; padding: .45rem .5rem !important; margin-inline: -.5rem; border: 0 !important; border-radius: 6px; }
 .nav .drop a:hover { background: var(--mist); }
-.nav .drop a.active { background: var(--mist); box-shadow: inset 3px 0 0 var(--blue); }
+.nav .drop a.active { background: var(--blue-soft); color: var(--blue); }
 .nav .drop .drop-book { margin-top: .5rem; color: var(--blue); font-weight: 660; }
 
 @media (max-width: 1080px) {
@@ -388,7 +388,7 @@ summary::-webkit-details-marker { display: none; }
 .tech-row { display: flex; justify-content: space-between; gap: 1rem; margin: 0 !important; padding: .55rem 0; border-top: 1px solid var(--line); }
 .tech-row span { color: var(--muted); }
 .tech-row b { font-weight: 620; text-align: right; }
-.warn { margin-top: 1.5rem; padding: 1rem 1.2rem; border-left: 5px solid #b3221f; border-radius: 4px; background: #fdecea; color: #5c1210; max-width: 70ch; }
+.warn { margin-top: 1.5rem; padding: 1rem 1.2rem; border: 1px solid #f3c4c0; border-radius: 10px; background: #fdecea; color: #5c1210; max-width: 70ch; }
 .warn strong { color: #8a1512; }
 .result .warn, .result .policy { margin: 0 0 1.25rem; }
 .policy { padding: 1rem 1.1rem; border-radius: 8px; background: var(--paper); }
@@ -445,7 +445,7 @@ summary::-webkit-details-marker { display: none; }
 
 /* Online forms and the team page */
 .btn:disabled { opacity: .6; cursor: progress; }
-.form-error { padding: .7rem 1rem; border-left: 4px solid #b3221f; background: #fdecea; color: #5c1210; max-width: none; }
+.form-error { padding: .7rem 1rem; border: 1px solid #f3c4c0; border-radius: 10px; background: #fdecea; color: #5c1210; max-width: none; }
 .reply { display: flex; flex-direction: column; gap: .2rem; margin: .8rem 0 0; padding: .8rem 1rem; border-radius: 8px; background: #e3f4ec; color: #0b3d28; max-width: none; }
 .reply b { font-size: .9rem; color: #0b5d3c; }
 .lookup { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }

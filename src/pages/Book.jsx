@@ -121,7 +121,7 @@ const pages = {
   },
 }
 
-const heroPhoto = { install: 'install-roof', care: 'care-array', charge: 'charge-canopy', connect: 'ev-station' }
+const heroPhoto = { install: 'install-lift', care: 'care-array', charge: 'charge-carport', connect: 'ev-post' }
 
 const blank = { name: '', phone: '', area: '', date: '', time: '', notes: '' }
 const phone = { pattern: '(\\+92|0)3[0-9]{2}( |-)?[0-9]{7}', title: 'A Pakistani mobile number, like 0300 1234567' }
@@ -468,7 +468,7 @@ export default function Book() {
   return (
     <>
       <section className="hero-photo book-hero">
-        <img src="/photos/install-roof.webp" srcSet="/photos/install-roof-s.webp 640w, /photos/install-roof.webp 1280w" sizes="100vw" alt="" fetchPriority="high" />
+        <img src="/photos/care-array.webp" srcSet="/photos/care-array-s.webp 640w, /photos/care-array.webp 1280w" sizes="100vw" alt="" fetchPriority="high" />
         <div className="wrap hero-copy">
           <p className="eyebrow">Book a service</p>
           <h1>Which service do you need?</h1>

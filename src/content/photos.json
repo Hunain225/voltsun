@@ -17,15 +17,6 @@
   "w": 1023,
   "h": 685
  },
- "care-inverter": {
-  "title": "20110420-RD-LSC-0545",
-  "by": "USDAgov",
-  "lic": "Public domain",
-  "licUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-  "page": "https://www.flickr.com/photos/41284017@N08/47886465371",
-  "w": 1024,
-  "h": 678
- },
  "care-array": {
   "title": "Altach-Veranstaltungszentrum KOM-photovoltaic system-01ASD",
   "by": "Asurnipal",
@@ -35,15 +26,6 @@
   "w": 1280,
   "h": 960
  },
- "install-roof": {
-  "title": "In October, the U.S. Department",
-  "by": "U.S. Department of Energy",
-  "lic": "CC0",
-  "licUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "page": "https://www.rawpixel.com/image/3325619/free-photo-image-construction-solar-panel",
-  "w": 1280,
-  "h": 720
- },
  "install-lift": {
   "title": "Solar Panels on Grange farm",
   "by": "1010 Climate Action",
@@ -52,15 +34,6 @@
   "page": "https://www.flickr.com/photos/39570195@N08/15765885464",
   "w": 1024,
   "h": 683
- },
- "install-inverter": {
-  "title": "Tesla Solar Inverter and AC disconnect",
-  "by": "RickyCourtney",
-  "lic": "CC BY-SA 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Tesla_Solar_Inverter_and_AC_disconnect.jpg",
-  "w": 1280,
-  "h": 960
  },
  "wind-blades": {
   "title": "Evance R9000 5kW small domestic wind turbine",
@@ -79,42 +52,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:Folkecenter-Ydby-Denmark-1998-20.jpg",
   "w": 1280,
   "h": 839
- },
- "charge-canopy": {
-  "title": "MyAVERA Solar Charging Station with ESS 02",
-  "by": "Krishna Subrahmanyam",
-  "lic": "CC BY-SA 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:MyAVERA_Solar_Charging_Station_with_ESS_02.jpg",
-  "w": 1280,
-  "h": 680
- },
- "charge-plug": {
-  "title": "Charging Point outside VerdeMobility premises",
-  "by": "Asimverse",
-  "lic": "CC BY-SA 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Charging_Point_outside_VerdeMobility_premises.jpg",
-  "w": 1280,
-  "h": 960
- },
- "charge-row": {
-  "title": "Vrent Summarecon Mall Bekasi",
-  "by": "Luthfi Almahdi",
-  "lic": "CC BY-SA 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Vrent_Summarecon_Mall_Bekasi.jpg",
-  "w": 1280,
-  "h": 849
- },
- "charge-scooters": {
-  "title": "Electric motorcycles and scooters at the IL Corso Filinvest Malls (2025-10-05)",
-  "by": "Wide Awake!",
-  "lic": "CC BY 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Electric_motorcycles_and_scooters_at_the_IL_Corso_Filinvest_Malls_(2025-10-05).jpg",
-  "w": 1280,
-  "h": 960
  },
  "charge-carport": {
   "title": "PV solar parking",
@@ -143,30 +80,12 @@
   "w": 1023,
   "h": 681
  },
- "ev-station": {
-  "title": "Electric car charging station in Begumpet, Hyderabad",
-  "by": "iMahesh",
-  "lic": "CC BY-SA 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Electric_car_charging_station_in_Begumpet,_Hyderabad.jpg",
-  "w": 1280,
-  "h": 853
- },
  "ev-lab": {
   "title": "CSIRO ScienceImage 11473 CSIRO engineers refitting a plugin hybrid electric trial car with a larger battery pack and battery charger which can plug into a standard household power point or a special charging point",
   "by": "division, CSIRO",
   "lic": "CC BY 3.0",
   "licUrl": "https://creativecommons.org/licenses/by/3.0",
   "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_11473_CSIRO_engineers_refitting_a_plugin_hybrid_electric_trial_car_with_a_larger_battery_pack_and_battery_charger_which_can_plug_into_a_standard_household_power_point_or_a_special_charging_point.jpg",
-  "w": 1280,
-  "h": 960
- },
- "ev-pair": {
-  "title": "Dongfeng Box electric cars charging at charging station",
-  "by": "Cro-Cop",
-  "lic": "CC BY 4.0",
-  "licUrl": "https://creativecommons.org/licenses/by/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Dongfeng_Box_electric_cars_charging_at_charging_station.jpg",
   "w": 1280,
   "h": 960
  },

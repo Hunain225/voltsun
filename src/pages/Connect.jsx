@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Next, ServiceHead } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
-import { Range, RescueDemo, StationMap } from '../components/Toys.jsx'
+import { Range, StationMap } from '../components/Toys.jsx'
+import { RoadRescue } from '../components/Scenes.jsx'
 import { connectors, partnerFees, rs, sampleStations, sampleTechs } from '../data.js'
 import { online, send } from '../db.js'
 import { keep, newId } from '../requests.js'
@@ -162,8 +163,8 @@ export default function Connect() {
       <section className="band band-ink">
         <div className="wrap">
           <h2>Stuck without a charge?</h2>
-          <p className="intro">Follow an emergency mobile charging request from the first tap to the last.</p>
-          <RescueDemo />
+          <p className="intro">An electric car runs flat far from a charger. See what EV Connect does next.</p>
+          <RoadRescue />
           <dl className="who rescue-facts">
             <div><dt>Service charge</dt><dd>Set by the partner and shown before you confirm.</dd></div>
             <div><dt>Arrival time</dt><dd>Shown once a partner accepts your request.</dd></div>
@@ -210,7 +211,7 @@ export default function Connect() {
             <p className="src">Proposed fees, to be tested with partners before launch.</p>
             <Link className="btn" to="/connect/partners">Apply as a partner</Link>
           </div>
-          <Photo n="ev-station" alt="A covered electric car charging station in Hyderabad at night" cap="A public charging station in Hyderabad, India" />
+          <Photo n="ev-green" alt="An electric car plugged into a public fast charger" />
         </div>
       </section>
 

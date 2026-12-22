@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Next, ServiceHead, Steps } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
 import { Roof } from '../components/Toys.jsx'
+import { SolarHome } from '../components/Scenes.jsx'
 import { fiveKw, rs, solarSystems } from '../data.js'
 
 const sum = (col) => fiveKw.reduce((t, r) => t + (r[col] ?? 0), 0)
@@ -17,6 +18,15 @@ export default function Install() {
         We survey your site, design the system, quote in writing, fit it and test it
         before we hand it over.
       </ServiceHead>
+
+      <section className="band band-mist">
+        <div className="wrap">
+          <h2>What solar changes in your home</h2>
+          <p className="intro">Same house, same sun. Press the button to fit a system and see what changes.</p>
+          <SolarHome />
+          <p className="src block-note">The picture is a demonstration. Savings depend on your system size, your usage and your roof.</p>
+        </div>
+      </section>
 
       <section className="band">
         <div className="wrap">
@@ -61,7 +71,7 @@ export default function Install() {
               <li>Test records, manuals and warranties at handover</li>
             </ul>
           </div>
-          <Photo n="install-roof" alt="Two workers in helmets and safety vests beside solar panels on a house roof" />
+          <Photo n="wind-climb" alt="A technician in a safety harness working at the top of a small wind turbine" />
         </div>
       </section>
 
