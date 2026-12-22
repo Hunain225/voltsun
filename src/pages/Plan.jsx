@@ -4,20 +4,17 @@ import { YearChart } from '../components/Charts.jsx'
 import { byId, services } from '../data.js'
 
 const glance = [
-  ['install', 'Homes, shops, schools and farms', 'Margin on projects, turbine servicing', '6,000,000', 'Near break-even in year 2'],
   ['care', 'Homes and shops that already have solar', 'Visits, monthly and quarterly plans', '320,000', 'About 60 visits a month'],
   ['charge', 'Delivery riders, students, commuters', 'Rs 150 per charge', '600,000', '7 charges a day, running costs only'],
   ['connect', 'EV owners, stations, workshops', 'Listings, subscriptions, commissions', 'To be costed', 'Needs a pilot first'],
 ]
 
 const money = [
-  ['install', '22.95M', '49.35M', '79.56M', '−3.16M', '1.07M', '6.23M'],
   ['care', '2.52M', '5.88M', '10.08M', '0.42M', '1.58M', '3.08M'],
   ['charge', '0.31M', '0.94M', '1.40M', '0.11M', '0.34M', '0.50M'],
 ]
 
 const series = {
-  install: { revenue: [22950000, 49350000, 79560000], profit: [-3157500, 1072500, 6234000], profitLabel: 'Profit before finance costs and depreciation' },
   care: { revenue: [2520000, 5880000, 10080000], profit: [420000, 1580000, 3080000] },
   charge: { revenue: [312000, 936000, 1404000], profit: [112000, 336000, 504000] },
 }
@@ -118,10 +115,9 @@ export default function Plan() {
             </table>
           </div>
           <p className="src">
-            We do not add these together. The installation plan was written with its own
-            maintenance income, which overlaps with Panel Care now that we are one group.
-            Installation profit is before finance costs and depreciation. The station
-            figures leave out equipment replacement.
+            We do not add these together, because each plan was written on its own. The
+            station figures leave out equipment replacement. Solar &amp; Wind Installation
+            is not shown here: its team is sharing the service, not its figures.
           </p>
         </div>
       </section>
@@ -161,7 +157,7 @@ export default function Plan() {
 
       <section className="band">
         <div className="wrap">
-          <h2>Read each plan in full</h2>
+          <h2>Read more about each service</h2>
           <ul className="handoffs">
             {services.map((s) => (
               <li key={s.id}>

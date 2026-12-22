@@ -3,16 +3,111 @@ import { Link } from 'react-router-dom'
 import { Next, ServiceHead } from '../components/Bits.jsx'
 import { Photo } from '../components/Media.jsx'
 import { Range, RescueDemo, StationMap } from '../components/Toys.jsx'
-import { rs, sampleStations } from '../data.js'
+import { connectors, partnerFees, rs, sampleStations, sampleTechs } from '../data.js'
+import { newId, put } from '../requests.js'
+
+const ago = (m) => (m < 60 ? `${m} min ago` : `${Math.round(m / 60)} hours ago`)
+const tone = { Free: 'free', Busy: 'busy', Offline: 'off' }
+const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const directions = (s) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.area}, Karachi`)}`
+
+const problems = ['Rate per kWh', 'Connector or power', 'Opening hours', 'Status (free, busy or offline)', 'Location', 'The station has closed']
+
+// Drivers tell us when a listing is wrong. Saved on this device for now.
+function Report({ st }) {
+  const [open, setOpen] = useState(false)
+  const [what, setWhat] = useState(problems[0])
+  const [note, setNote] = useState('')
+  const [done, setDone] = useState('')
+
+  const send = (e) => {
+    e.preventDefault()
+    const id = newId()
+    const text = [`EV Connect report ${id}`, `Station: Sample station ${st.id}, ${st.area}`, `Wrong: ${what}`, note && `Details: ${note}`].filter(Boolean).join('\n')
+    put({ id, service: 'connect', label: 'Wrong information report', v: { type: 'report' }, text, made: today(), status: 'Saved' })
+    setDone(id)
+  }
+
+  if (done) return <p className="notice" role="status">Thank you. Report {done} is saved under <Link to="/requests">My requests</Link>. In the live app it goes straight to the EV Connect team.</p>
+  if (!open) return <button type="button" className="link" onClick={() => setOpen(true)}>Report wrong information</button>
+  return (
+    <form className="report" onSubmit={send}>
+      <label><span>What is wrong?</span>
+        <select value={what} onChange={(e) => setWhat(e.target.value)}>{problems.map((p) => <option key={p}>{p}</option>)}</select>
+      </label>
+      <label><span>Details (optional)</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength="200" /></label>
+      <div className="actions">
+        <button className="btn btn-sm">Send report</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+function StationCard({ st }) {
+  return (
+    <div className="result st-card" aria-live="polite">
+      <p className="sample">Sample data</p>
+      <h3>Sample station {st.id}</h3>
+      <p>{st.place}, {st.area}, Karachi</p>
+      <p className={`st-status ${tone[st.status]}`}><b>{st.status}</b> Updated {ago(st.updated)}</p>
+      <dl className="st-facts">
+        <div><dt>Connector</dt><dd>{st.plug}</dd></div>
+        <div><dt>Power</dt><dd>{st.kw} kW</dd></div>
+        <div><dt>Price</dt><dd>{rs(st.rate)} per kWh</dd></div>
+        <div><dt>Hours</dt><dd>{st.hours}</dd></div>
+        <div><dt>Contact</dt><dd>Shared once the station is verified</dd></div>
+        <div><dt>NEECA registration</dt><dd>Not verified yet. We show it only after checking it.</dd></div>
+      </dl>
+      <div className="actions">
+        {st.status === 'Offline'
+          ? <span className="btn btn-off" aria-disabled="true">Offline, booking closed</span>
+          : <Link className="btn" to={`/book?service=connect&type=station&station=${st.id}&plug=${encodeURIComponent(st.plug)}`}>Book a slot</Link>}
+        <a className="btn btn-ghost" href={directions(st)} target="_blank" rel="noreferrer">Get directions</a>
+      </div>
+      <Report key={st.id} st={st} />
+    </div>
+  )
+}
+
+function ChargeCost({ st }) {
+  const [battery, setBattery] = useState(50)
+  const [from, setFrom] = useState(20)
+  const [to, setTo] = useState(80)
+  const into = (battery * Math.max(0, to - from)) / 100
+  const billed = into * 1.1
+  const mins = Math.round((billed / st.kw) * 60)
+  const time = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} h ${mins % 60} min`
+  return (
+    <div className="split">
+      <div>
+        <Range label="Battery size" value={battery} onChange={setBattery} min={20} max={120} show={`${battery} kWh`} />
+        <Range label="Charge now" value={from} onChange={setFrom} min={0} max={95} step={5} show={`${from}%`} />
+        <Range label="Charge to" value={to} onChange={setTo} min={10} max={100} step={5} show={`${to}%`} />
+        <p className="src">Your battery size is in the car’s manual or app. Most cars charge slowly above 80%.</p>
+      </div>
+      <div className="result" aria-live="polite">
+        <p>At sample station {st.id}, {rs(st.rate)} per kWh</p>
+        {to <= from
+          ? <p className="big">Pick a higher target</p>
+          : (
+            <>
+              <p className="big">About {rs(billed * st.rate)}</p>
+              <p>{into.toFixed(1)} kWh goes into the battery. With 10% lost as heat while charging, you pay for {billed.toFixed(1)} kWh.</p>
+              <p>About {time} at {st.kw} kW.</p>
+            </>
+          )}
+        <p className="src">An estimate. The final bill depends on the station’s meter and rate.</p>
+      </div>
+    </div>
+  )
+}
 
 export default function Connect() {
   const [plug, setPlug] = useState('All')
   const [picked, setPicked] = useState('A')
-  const [kwh, setKwh] = useState(30)
   const list = sampleStations.filter((s) => plug === 'All' || s.plug === plug)
   const st = list.find((s) => s.id === picked) ?? list[0]
-  const mins = Math.round((kwh / st.kw) * 60)
-  const time = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`
 
   return (
     <>
@@ -23,13 +118,13 @@ export default function Connect() {
 
       <section className="band">
         <div className="wrap">
-          <h2>Find a station and estimate the cost</h2>
+          <h2>Find a charging station</h2>
           <p className="intro">
-            A sample map and sample listings that show how the directory will work. Real
-            stations appear once operators join.
+            Every station here is sample data that shows how the directory will work.
+            Real stations appear only after we verify them.
           </p>
           <div className="seg" role="group" aria-label="Connector type">
-            {['All', 'CCS2', 'Type 2', 'GB/T'].map((p) => (
+            {['All', ...connectors].map((p) => (
               <button key={p} type="button" aria-pressed={plug === p} onClick={() => setPlug(p)}>{p}</button>
             ))}
           </div>
@@ -41,61 +136,89 @@ export default function Connect() {
                 {list.map((s) => (
                   <label key={s.id} className={st.id === s.id ? 'on' : ''}>
                     <input type="radio" name="st" checked={st.id === s.id} onChange={() => setPicked(s.id)} />
-                    <span className="st-name">Sample station {s.id}<small>{s.place}</small></span>
+                    <span className="st-name">Sample station {s.id}<small>{s.area}</small></span>
                     <span>{s.plug}<small>{s.kw} kW</small></span>
                     <span>{rs(s.rate)}<small>per kWh</small></span>
-                    <span className={s.status === 'Free' ? 'free' : 'busy'}>{s.status}</span>
+                    <span className={tone[s.status]}>{s.status}</span>
                   </label>
                 ))}
               </fieldset>
             </div>
-            <div className="result" aria-live="polite">
-              <p><strong>Sample station {st.id}</strong>, {st.place.toLowerCase()}</p>
-              <Range label="Energy you need" value={kwh} onChange={setKwh} min={5} max={80} step={5} show={`${kwh} kWh`} />
-              <p className="big">{rs(kwh * st.rate)}</p>
-              <p>About {time} at full power. Most cars slow down near a full battery, so allow extra time.</p>
-              <Link className="btn" to={`/book?service=connect&type=station&kwh=${kwh}&plug=${encodeURIComponent(st.plug)}`}>Request a slot</Link>
-            </div>
+            <StationCard st={st} />
           </div>
+        </div>
+      </section>
+
+      <section className="band band-mist">
+        <div className="wrap">
+          <h2>What will this charge cost?</h2>
+          <p className="intro">Uses the station picked above. Change the station to compare.</p>
+          <ChargeCost st={st} />
         </div>
       </section>
 
       <section className="band band-ink">
         <div className="wrap">
           <h2>Stuck without a charge?</h2>
-          <p className="intro">Follow a mobile charging request from the first tap to the last.</p>
+          <p className="intro">Follow an emergency mobile charging request from the first tap to the last.</p>
           <RescueDemo />
-          <p className="src block-note">A demonstration. Coverage will depend on which partners are near the driver.</p>
+          <dl className="who rescue-facts">
+            <div><dt>Service charge</dt><dd>Set by the partner and shown before you confirm.</dd></div>
+            <div><dt>Arrival time</dt><dd>Shown once a partner accepts your request.</dd></div>
+            <div><dt>Coverage</dt><dd>One pilot area first, announced at launch.</dd></div>
+          </dl>
+          <p className="src block-note">Help depends on a partner being free near you, so it cannot be promised every time.</p>
         </div>
       </section>
 
       <section className="band">
-        <div className="wrap with-photo">
-          <div>
-            <h2>Something wrong with the car?</h2>
-            <p>
-              Describe the fault and we match you with a trained technician for diagnostics,
-              battery management, motor and controller, or charging problems.
-            </p>
-            <p>High-voltage work only goes to qualified people.</p>
-            <Link className="btn" to="/book?service=connect&type=technician">Find a technician</Link>
+        <div className="wrap">
+          <h2>EV technicians near you</h2>
+          <p className="intro">Sample listings. Real technicians are added after we check their training.</p>
+          <ul className="techs">
+            {sampleTechs.map((t) => (
+              <li key={t.id}>
+                <p className="sample">Sample</p>
+                <h3>Technician {t.id.slice(1)}</h3>
+                <p>{t.area}</p>
+                <ul className="tags">{t.skills.map((k) => <li key={k}>{k}</li>)}</ul>
+                <p className="tech-row"><span>Visit charge</span><b>{rs(t.visit)}</b></p>
+                <p className="tech-row"><span>Verification</span><b className={t.check === 'Training checked' ? 'free' : 'busy'}>{t.check}</b></p>
+              </li>
+            ))}
+          </ul>
+          <div className="warn" role="note">
+            <strong>High voltage can kill.</strong> Never open the battery pack or touch the
+            orange cables. Only trained technicians should work on them.
           </div>
-          <Photo n="ev-lab" alt="Two engineers fitting a battery pack in the back of a car" />
+          <Link className="btn after" to="/book?service=connect&type=technician">Describe your fault</Link>
         </div>
       </section>
 
       <section className="band band-mist">
         <div className="wrap with-photo flip">
           <div>
-            <h2>For station owners and workshops</h2>
-            <dl className="risks">
-              <div><dt>Charging stations</dt><dd>Keep rates, hours and availability up to date, and take booking requests.</dd></div>
-              <div><dt>Mobile charging partners</dt><dd>Get requests near you and confirm the ones you can reach.</dd></div>
-              <div><dt>Technicians</dt><dd>Show your training, set your service area and manage appointments.</dd></div>
+            <h2>Own a station or a workshop?</h2>
+            <p>List your station, mobile charging service or workshop and take requests from EV drivers.</p>
+            <dl className="fees">
+              <div><dt>{rs(partnerFees.onboarding)}</dt><dd>once, when you join</dd></div>
+              <div><dt>{rs(partnerFees.monthly)}</dt><dd>a month for the dashboard</dd></div>
+              <div><dt>{partnerFees.commission}%</dt><dd>of bookings made through EV Connect</dd></div>
             </dl>
-            <Link className="btn after" to="/book?service=connect&type=partner">Join as a partner</Link>
+            <p className="src">Proposed fees, to be tested with partners before launch.</p>
+            <Link className="btn" to="/connect/partners">Apply as a partner</Link>
           </div>
           <Photo n="ev-station" alt="A covered electric car charging station in Hyderabad at night" cap="A public charging station in Hyderabad, India" />
+        </div>
+      </section>
+
+      <section className="band">
+        <div className="wrap">
+          <h2>Ratings and reviews</h2>
+          <p>
+            No reviews yet. Reviews will come only from drivers who have completed a
+            booking, so every one is from a real customer.
+          </p>
         </div>
       </section>
 

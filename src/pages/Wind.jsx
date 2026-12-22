@@ -128,7 +128,7 @@ export default function Wind() {
         </div>
       </section>
 
-      <Next to="/install/feasibility" label="Go to Feasibility">Next in Solar &amp; Wind Installation</Next>
+      <Next to="/book?service=install&size=wind" label="Book a wind assessment">Want us to check your site?</Next>
     </>
   )
 }

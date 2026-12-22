@@ -89,14 +89,14 @@ export default {
         kind: 'table', title: 'How it earns', wide: true,
         head: ['Source', 'How it works'],
         rows: [
-          ['Station listing fee', 'One-time or periodic fee for verified stations'],
-          ['Provider subscription', 'Monthly fee for the dashboard and management tools'],
-          ['Booking commission', 'A percentage of eligible charging bookings'],
+          ['Onboarding fee', 'Rs 5,000 once, when a verified partner joins'],
+          ['Provider subscription', 'Rs 3,000 a month for the dashboard and management tools'],
+          ['Booking commission', '8% of bookings made through EV Connect'],
           ['Mobile charging fee', 'A disclosed coordination fee or commission'],
           ['Technician commission', 'A referral fee for completed diagnosis or repair'],
           ['Featured listings', 'Paid visibility, clearly separated from normal results'],
         ],
-        note: 'Final prices depend on interviews with operators, technicians and EV owners.',
+        note: 'Proposed fees, to be tested in interviews with operators, technicians and EV owners.',
       },
       {
         kind: 'timeline', title: 'Five phases', tone: 'mist',

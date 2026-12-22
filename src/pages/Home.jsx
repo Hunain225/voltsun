@@ -197,7 +197,9 @@ export default function Home() {
               <li key={n}>
                 <strong>{n}</strong>
                 <span>{byId[id].line}</span>
-                <Link to={`${byId[id].path}/plan`}>Read the {byId[id].short} plan</Link>
+                {byId[id].pages.some(([p]) => p === 'plan')
+                  ? <Link to={`${byId[id].path}/plan`}>Read the {byId[id].short} plan</Link>
+                  : <Link to={byId[id].path}>See {byId[id].short}</Link>}
               </li>
             ))}
           </ul>

@@ -13,10 +13,11 @@ A group project for the Entrepreneurship course at SMIU.
 | `/book` | One booking form for all services | Everyone |
 | `/requests` | Requests saved in this browser | Everyone |
 | `/credits` | Photo credits and licences | Everyone |
+| `/about`, `/contact`, `/faq`, `/policies` | About us, contact, questions, privacy and terms | Everyone |
 
-Every service also has its own inner pages: `/idea`, `/feasibility` and `/plan`,
-for example `/care/plan`. Installation adds `/install/wind` and EV Connect adds
-`/connect/app`.
+Every service has inner pages listed in `src/data.js` (`pages`). Panel Care, Charging and
+EV Connect have `/idea`, `/feasibility` and `/plan`. Installation has `/install/idea` and
+`/install/wind`. EV Connect adds `/connect/app` and `/connect/partners`.
 
 ## Run it
 
@@ -34,6 +35,7 @@ npm run dev
 - Main pages: `src/pages`
 - Calculators and other interactive parts: `src/components/Toys.jsx`
 - Photos: `public/photos`, with credits in `src/content/photos.json`
+- Public WhatsApp number: `contact.whatsapp` in `src/data.js`. Leave it empty until the team has one.
 
 ## Good to know
 

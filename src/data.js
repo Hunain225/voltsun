@@ -7,7 +7,7 @@ export const services = [
   {
     id: 'install',
     path: '/install',
-    pages: [['idea', 'The idea'], ['wind', 'Wind turbines'], ['feasibility', 'Feasibility'], ['plan', 'Business plan']],
+    pages: [['idea', 'The idea'], ['wind', 'Wind turbines']],
     name: 'Solar & Wind Installation',
     short: 'Install',
     venture: 'SolarCare Installation',
@@ -40,7 +40,7 @@ export const services = [
   {
     id: 'connect',
     path: '/connect',
-    pages: [['idea', 'The idea'], ['app', 'The app'], ['feasibility', 'Feasibility'], ['plan', 'Business plan']],
+    pages: [['idea', 'The idea'], ['app', 'The app'], ['partners', 'Join as a partner'], ['feasibility', 'Feasibility'], ['plan', 'Business plan']],
     name: 'EV Connect',
     short: 'Connect',
     venture: 'EV Connect',
@@ -86,14 +86,30 @@ export const care = { visit: 2500, extraPanel: 150, monthly: 2000, quarterly: 60
 /* Charge */
 export const station = { bays: 5, price: 150, days: 26, monthlyCost: 25000 }
 
-/* Connect: placeholder listings that show how the directory works */
+/* Connect: sample listings that show how the directory works. None of these stations is real. */
 export const sampleStations = [
-  { id: 'A', place: 'Shopping area', plug: 'CCS2', kw: 60, rate: 95, status: 'Free' },
-  { id: 'B', place: 'Main highway', plug: 'CCS2', kw: 120, rate: 110, status: 'Busy' },
-  { id: 'C', place: 'Office district', plug: 'Type 2', kw: 22, rate: 80, status: 'Free' },
-  { id: 'D', place: 'Residential block', plug: 'Type 2', kw: 7, rate: 70, status: 'Free' },
-  { id: 'E', place: 'City centre', plug: 'GB/T', kw: 60, rate: 95, status: 'Free' },
+  { id: 'A', area: 'Clifton', place: 'Shopping area', plug: 'CCS2', kw: 60, rate: 95, status: 'Free', hours: '8 am to 11 pm', updated: 12 },
+  { id: 'B', area: 'Super Highway', place: 'Main highway', plug: 'CCS2', kw: 120, rate: 110, status: 'Busy', hours: 'Open 24 hours', updated: 4 },
+  { id: 'C', area: 'Shahrah-e-Faisal', place: 'Office district', plug: 'Type 2', kw: 22, rate: 80, status: 'Free', hours: '9 am to 9 pm', updated: 35 },
+  { id: 'D', area: 'Gulshan-e-Iqbal', place: 'Residential block', plug: 'Type 2', kw: 7, rate: 70, status: 'Offline', hours: '10 am to 10 pm', updated: 190 },
+  { id: 'E', area: 'Saddar', place: 'City centre', plug: 'GB/T', kw: 60, rate: 95, status: 'Free', hours: 'Open 24 hours', updated: 20 },
 ]
+
+export const connectors = ['CCS2', 'Type 2', 'GB/T']
+export const slots = ['8 to 10 am', '10 am to 12 pm', '12 to 2 pm', '2 to 4 pm', '4 to 6 pm', '6 to 8 pm', '8 to 10 pm']
+
+/* Sample technicians. Names, charges and checks are placeholders. */
+export const sampleTechs = [
+  { id: 'T1', area: 'Gulshan-e-Iqbal', skills: ['Diagnostics', 'Battery and BMS'], visit: 2500, check: 'Training checked' },
+  { id: 'T2', area: 'PECHS', skills: ['Motor and controller', 'Diagnostics'], visit: 3000, check: 'Waiting for checks' },
+  { id: 'T3', area: 'Korangi', skills: ['Charging systems', 'Power electronics'], visit: 2000, check: 'Training checked' },
+]
+
+/* Proposed partner fees, from Ubaid Raza */
+export const partnerFees = { onboarding: 5000, monthly: 3000, commission: 8 }
+
+/* Public contact number. Leave empty until the team has one: the WhatsApp button then only shares. */
+export const contact = { whatsapp: '' }
 
 /* A live estimate for the booking form. Returns null when there is no price to show. */
 export function estimate(service, v) {
@@ -113,5 +129,12 @@ export function estimate(service, v) {
     return { price: s.about ? `About ${rs(s.about)}` : `${rs(s.low)} to ${s.high.toLocaleString('en-US')}`, note: 'Market estimate, November 2026. Your quotation may differ.' }
   }
   if (service === 'charge') return v.type === 'host' ? null : { price: rs(station.price), note: 'Trial price for one charge.' }
-  return { price: 'Set by the partner', note: 'You see the rate before you confirm.' }
+  // EV Connect
+  if (v.type === 'partner') return null
+  if (v.type === 'technician') return { price: 'Set by the technician', note: 'You see the visit charge before you confirm.' }
+  if (v.type === 'mobile') return { price: 'Set by the partner', note: 'You see the service charge and arrival time before you confirm.' }
+  const st = sampleStations.find((x) => x.id === v.station)
+  const k = Number(v.kwh)
+  if (st && k > 0) return { price: rs(k * st.rate), note: `${k} kWh at the sample rate of ${rs(st.rate)} per kWh. The final bill depends on the station.` }
+  return { price: 'Station rate per kWh', note: 'Pick a station and the energy you need to see an estimate.' }
 }

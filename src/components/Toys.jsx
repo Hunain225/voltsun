@@ -283,7 +283,7 @@ export function StationMap({ list, picked, onPick }) {
             type="button"
             tabIndex={shown ? 0 : -1}
             aria-hidden={!shown}
-            className={`map-pin ${picked === s.id ? 'on' : ''} ${shown ? '' : 'gone'} ${s.status === 'Busy' ? 'is-busy' : ''}`}
+            className={`map-pin ${picked === s.id ? 'on' : ''} ${shown ? '' : 'gone'} ${s.status === 'Busy' ? 'is-busy' : ''} ${s.status === 'Offline' ? 'is-off' : ''}`}
             style={{ left: `${pins[s.id][0] / 6}%`, top: `${pins[s.id][1] / 3.4}%` }}
             onClick={() => onPick(s.id)}
             aria-label={`Sample station ${s.id}, ${s.plug}, ${s.status.toLowerCase()}`}
@@ -372,32 +372,6 @@ export function BreakEven({ label, unit, fixed, per, min, max, start, note }) {
         <p className="big">{rs(Math.abs(left))}</p>
         <div className="meter"><i style={{ width: `${Math.min(100, (n / need) * 100)}%` }} /></div>
         <p>{rs(n * per)} coming in against {rs(fixed)} in monthly costs.</p>
-      </div>
-    </div>
-  )
-}
-
-export function JobMix() {
-  const [solar, setSolar] = useState(6)
-  const [wind, setWind] = useState(1)
-  const [visits, setVisits] = useState(40)
-  const total = solar * 55000 + wind * 90000 + visits * 5850
-  const left = total - 650000
-  return (
-    <div className="split">
-      <div>
-        <Range label="Solar installations" value={solar} onChange={setSolar} min={0} max={12} />
-        <Range label="Wind installations" value={wind} onChange={setWind} min={0} max={4} />
-        <Range label="Maintenance jobs" value={visits} onChange={setVisits} min={0} max={100} />
-      </div>
-      <div className="result" aria-live="polite">
-        <p>{left >= 0 ? 'Above fixed costs by' : 'Below fixed costs by'}</p>
-        <p className="big">{rs(Math.abs(left))}</p>
-        <div className="meter"><i style={{ width: `${Math.min(100, (total / 650000) * 100)}%` }} /></div>
-        <p>
-          These jobs contribute {rs(total)} in the month. Fixed costs are Rs 650,000. Each
-          solar job adds about Rs 55,000, each wind job Rs 90,000 and each maintenance job Rs 5,850.
-        </p>
       </div>
     </div>
   )

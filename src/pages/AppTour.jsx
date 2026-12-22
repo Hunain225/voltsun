@@ -80,7 +80,7 @@ export default function AppTour() {
         </div>
       </section>
 
-      <Next to="/connect/feasibility" label="Go to Feasibility">Next in EV Connect</Next>
+      <Next to="/connect/partners" label="Go to Join as a partner">Next in EV Connect</Next>
     </>
   )
 }

@@ -1,0 +1,156 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Next, PageHead } from '../components/Bits.jsx'
+import { connectors, partnerFees, rs } from '../data.js'
+import { newId, put } from '../requests.js'
+
+// Questions for each kind of partner: [key, label, type, required or options]
+const kinds = {
+  station: {
+    name: 'Charging station owner',
+    ask: [['site', 'Station address', 'text', true], ['plugs', 'Connectors', 'checks', connectors], ['kw', 'Charger power (kW)', 'number', true], ['rate', 'Rate per kWh (Rs)', 'number', true], ['hours', 'Opening hours', 'text', true], ['neeca', 'NEECA registration number (if you have one)', 'text', false]],
+    docs: 'Ownership or lease papers, NEECA registration and charger certificates',
+  },
+  mobile: {
+    name: 'Mobile charging provider',
+    ask: [['units', 'Charging vans or units', 'number', true], ['plugs', 'Connectors you can serve', 'checks', connectors], ['cover', 'Areas you cover', 'text', true], ['fee', 'Your service charge (Rs, optional)', 'number', false]],
+    docs: 'Business registration and equipment certificates',
+  },
+  tech: {
+    name: 'Technician or workshop',
+    ask: [['skills', 'Skills', 'checks', ['Diagnostics', 'Battery and BMS', 'Motor and controller', 'Charging systems']], ['years', 'Years of EV experience', 'number', true], ['training', 'Training or certificates', 'text', true], ['cover', 'Service area', 'text', true], ['visit', 'Visit charge (Rs, optional)', 'number', false]],
+    docs: 'Training certificates and photos of past EV work',
+  },
+}
+
+const phone = { pattern: '(\\+92|0)3[0-9]{2}( |-)?[0-9]{7}', title: 'A Pakistani mobile number, like 0300 1234567' }
+const stages = ['Submitted', 'Under review', 'Approved']
+
+function Form({ k, onDone }) {
+  const K = kinds[k]
+  const [v, setV] = useState({})
+  const [files, setFiles] = useState([])
+  const set = (key) => (e) => setV({ ...v, [key]: e.target.value })
+  const tick = (key, opt) => {
+    const now = new Set(v[key] ?? [])
+    now.has(opt) ? now.delete(opt) : now.add(opt)
+    setV({ ...v, [key]: [...now] })
+  }
+
+  const submit = (e) => {
+    e.preventDefault()
+    const id = newId()
+    const lines = [`EV Connect partner application ${id}`, `Type: ${K.name}`, `Business: ${v.biz}`, `Contact person: ${v.person}`, `Mobile: ${v.phone}`, `City and area: ${v.city}`]
+    for (const [key, label] of K.ask) {
+      const val = Array.isArray(v[key]) ? v[key].join(', ') : v[key]
+      if (val) lines.push(`${label.replace(/ \(.*\)/, '')}: ${val}`)
+    }
+    lines.push(`Documents: ${files.length ? files.join(', ') : 'None attached yet'}`)
+    const text = lines.join('\n')
+    const made = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    const saved = put({ id, service: 'connect', label: `Partner application: ${K.name}`, v: { type: 'partner', kind: k }, text, made, status: 'Waiting for review' })
+    onDone({ id, text, saved })
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <div className="fields">
+        <label><span>Business name</span><input required value={v.biz ?? ''} onChange={set('biz')} /></label>
+        <label><span>Contact person</span><input required minLength="2" autoComplete="name" value={v.person ?? ''} onChange={set('person')} /></label>
+        <label><span>Mobile number</span><input required type="tel" autoComplete="tel" placeholder="0300 1234567" value={v.phone ?? ''} onChange={set('phone')} {...phone} /></label>
+        <label><span>City and area</span><input required value={v.city ?? ''} onChange={set('city')} /></label>
+      </div>
+      <div className="fields">
+        {K.ask.map(([key, label, type, x]) => (type === 'checks'
+          ? (
+            <fieldset key={key} className="checks full">
+              <legend>{label}</legend>
+              <div className="check-row">
+                {x.map((o) => <label key={o}><input type="checkbox" checked={(v[key] ?? []).includes(o)} onChange={() => tick(key, o)} />{o}</label>)}
+              </div>
+            </fieldset>
+          )
+          : <label key={key}><span>{label}</span><input type={type} min={type === 'number' ? 0 : undefined} required={x} value={v[key] ?? ''} onChange={set(key)} /></label>))}
+      </div>
+      <div className="fields">
+        <label className="full">
+          <span>Documents (optional)</span>
+          <input type="file" multiple accept=".pdf,image/*" onChange={(e) => setFiles([...e.target.files].map((f) => f.name))} />
+          <small>{K.docs}. Files stay on your device for now: only their names go into the application.</small>
+        </label>
+      </div>
+      <button className="btn">Submit application</button>
+    </form>
+  )
+}
+
+export default function Partners() {
+  const [k, setK] = useState('station')
+  const [done, setDone] = useState(null)
+
+  return (
+    <>
+      <PageHead
+        id="connect"
+        title="Join EV Connect as a partner"
+        lead="Charging stations, mobile charging providers and EV technicians can list their service and take requests from drivers."
+        photo="ev-green"
+        alt="An electric car charging at a green public charger"
+      />
+
+      <section className="band">
+        <div className="wrap book">
+          <div>
+            {done
+              ? (
+                <div aria-live="polite">
+                  <h2>Application {done.id} received</h2>
+                  <ol className="stages">
+                    {stages.map((s, i) => <li key={s} className={i === 0 ? 'past' : ''}>{s}</li>)}
+                  </ol>
+                  <p>
+                    Approval status: <strong>waiting for review</strong>. The live app checks documents and
+                    training before a listing goes public. For now the application is not sent anywhere.
+                    {done.saved && <> It is saved under <Link to="/requests">My requests</Link>.</>}
+                  </p>
+                  <pre className="ticket">{done.text}</pre>
+                  <div className="actions">
+                    <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(done.text)}`} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+                    <button type="button" className="btn btn-ghost" onClick={() => setDone(null)}>Start another</button>
+                  </div>
+                </div>
+              )
+              : (
+                <>
+                  <h2>Choose your partner type</h2>
+                  <div className="tabs" role="group" aria-label="Partner type">
+                    {Object.entries(kinds).map(([id, x]) => (
+                      <button key={id} type="button" aria-pressed={k === id} onClick={() => setK(id)}>{x.name}</button>
+                    ))}
+                  </div>
+                  <Form key={k} k={k} onDone={setDone} />
+                </>
+              )}
+          </div>
+          <aside className="result">
+            <h3>Proposed fees</h3>
+            <dl className="fees">
+              <div><dt>{rs(partnerFees.onboarding)}</dt><dd>onboarding, paid once after approval</dd></div>
+              <div><dt>{rs(partnerFees.monthly)}</dt><dd>a month for the dashboard and tools</dd></div>
+              <div><dt>{partnerFees.commission}%</dt><dd>of bookings made through EV Connect</dd></div>
+            </dl>
+            <p className="src">Fees from the EV Connect plan. They will be tested with partners and may change before launch.</p>
+            <h3>How approval works</h3>
+            <ul className="plain">
+              <li>We check your documents and, for technicians, your training.</li>
+              <li>Station details such as rate and NEECA registration are verified before they are shown.</li>
+              <li>You can update rates, hours and availability from the dashboard.</li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <Next to="/connect/feasibility" label="Go to Feasibility">Next in EV Connect</Next>
+    </>
+  )
+}

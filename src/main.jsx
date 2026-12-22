@@ -13,6 +13,8 @@ import Charge from './pages/Charge.jsx'
 import Connect from './pages/Connect.jsx'
 import AppTour from './pages/AppTour.jsx'
 import Info from './pages/Info.jsx'
+import Partners from './pages/Partners.jsx'
+import { About, Contact, Faq, Policies } from './pages/Trust.jsx'
 import Plan from './pages/Plan.jsx'
 import Book from './pages/Book.jsx'
 import Requests from './pages/Requests.jsx'
@@ -31,6 +33,11 @@ createRoot(document.getElementById('root')).render(
           <Route path="charge" element={<Charge />} />
           <Route path="connect" element={<Connect />} />
           <Route path="connect/app" element={<AppTour />} />
+          <Route path="connect/partners" element={<Partners />} />
+          <Route path="about" element={<About />} />
+          <Route path="contact" element={<Contact />} />
+          <Route path="faq" element={<Faq />} />
+          <Route path="policies" element={<Policies />} />
           <Route path="plan" element={<Plan />} />
           <Route path="book" element={<Book />} />
           <Route path="requests" element={<Requests />} />
