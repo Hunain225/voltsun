@@ -234,3 +234,5 @@
 @keyframes live { 50% { opacity: .3; } }
 .auth-code { display: block; margin: .25rem 0 1rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--mist); font-size: .85rem; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }
+.d-hint { margin: 1rem 0 0; padding: .8rem 1rem; border: 1px solid #bfe3cc; border-radius: 10px; background: #f0faf4; color: #1f3a2b; font-size: .92rem; line-height: 1.5; }
+.d-hint a { color: var(--blue); font-weight: 600; }

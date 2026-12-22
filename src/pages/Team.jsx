@@ -258,6 +258,14 @@ function Detail({ r, replies, onSave, onDelete, onClose }) {
 
         <div className="drawer-body">
           <Progress r={r} />
+          {r.kind === 'partner' && (
+            <p className="d-hint">
+              {r.status === 'Approved'
+                ? <><b>Listed on the Connect page</b> as {r.details?.biz || 'this business'}. Only business details are shown; the phone number and documents stay private. Change the status to take it off.</>
+                : <><b>Approving lists {r.details?.biz || 'this partner'} on the Connect page</b> with its business details. The phone number and documents stay private.</>}
+              {' '}<a href="/connect" target="_blank" rel="noreferrer">Open the Connect page</a>
+            </p>
+          )}
 
           {next[r.status] && (
             <section className="d-sec">

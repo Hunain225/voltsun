@@ -172,6 +172,29 @@ revoke execute on function public.can_see_doc(text) from public, anon;
 grant execute on function public.can_see(text) to authenticated;
 grant execute on function public.can_see_doc(text) to authenticated;
 
+-- Approved EV Connect partners for the public Connect page: business details only,
+-- never the phone number, the contact person or documents.
+create or replace function public.verified_partners()
+returns table (id text, partner text, info jsonb, approved_at timestamptz)
+language sql stable security definer set search_path = '' as $
+  select r.id,
+         r.details ->> 'partner',
+         jsonb_strip_nulls(jsonb_build_object(
+           'biz', r.details -> 'biz', 'city', r.details -> 'city', 'site', r.details -> 'site',
+           'plugs', r.details -> 'plugs', 'kw', r.details -> 'kw', 'rate', r.details -> 'rate',
+           'hours', r.details -> 'hours', 'units', r.details -> 'units', 'cover', r.details -> 'cover',
+           'fee', r.details -> 'fee', 'skills', r.details -> 'skills', 'years', r.details -> 'years',
+           'training', r.details -> 'training', 'visit', r.details -> 'visit',
+           'neeca', (coalesce(r.details ->> 'neeca', '') <> '')
+         )),
+         r.updated_at
+  from public.requests r
+  where r.kind = 'partner' and r.status = 'Approved' and coalesce(r.details ->> 'biz', '') <> ''
+  order by r.updated_at desc
+$;
+revoke execute on function public.verified_partners() from public;
+grant execute on function public.verified_partners() to anon, authenticated;
+
 -- 6. Partner documents: anyone can upload into a folder named after their application ID,
 --    only the team can open them. 5 MB per file, PDF or images.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

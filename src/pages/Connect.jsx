@@ -7,10 +7,12 @@ import { RoadRescue } from '../components/Scenes.jsx'
 import { connectors, partnerFees, rs, sampleStations, sampleTechs } from '../data.js'
 import { online, send } from '../db.js'
 import { keep, newId } from '../requests.js'
+import { asStation, usePartners } from '../partners.js'
 
 const ago = (m) => (m < 60 ? `${m} min ago` : `${Math.round(m / 60)} hours ago`)
 const tone = { Free: 'free', Busy: 'busy', Offline: 'off' }
-const directions = (s) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.area}, Karachi`)}`
+const directions = (s) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.real ? [s.name, s.place, s.area].filter(Boolean).join(', ') : `${s.area}, Karachi`)}`
+const stName = (s) => (s.real ? s.name : `Sample station ${s.id}`)
 
 const problems = ['Rate per kWh', 'Connector or power', 'Opening hours', 'Status (free, busy or offline)', 'Location', 'The station has closed']
 
@@ -24,7 +26,7 @@ function Report({ st }) {
   const report = async (e) => {
     e.preventDefault()
     const id = newId()
-    const text = [`EV Connect report ${id}`, `Station: Sample station ${st.id}, ${st.area}`, `Wrong: ${what}`, note && `Details: ${note}`].filter(Boolean).join('\n')
+    const text = [`EV Connect report ${id}`, `Station: ${stName(st)}${st.area ? `, ${st.area}` : ''}`, `Wrong: ${what}`, note && `Details: ${note}`].filter(Boolean).join('\n')
     const row = { id, kind: 'report', service: 'connect', label: 'Wrong information report', message: text, details: { station: st.id, what, note } }
     const sent = await send(row)
     keep(row, sent.ok, { status: sent.ok ? 'Received' : 'Saved' })
@@ -48,6 +50,28 @@ function Report({ st }) {
 }
 
 function StationCard({ st }) {
+  if (st.real) {
+    return (
+      <div className="result st-card" aria-live="polite">
+        <p className="verified">Verified by EV Connect</p>
+        <h3>{st.name}</h3>
+        <p>{[st.place, st.area].filter(Boolean).join(', ')}</p>
+        <dl className="st-facts">
+          <div><dt>Connectors</dt><dd>{st.plug}</dd></div>
+          <div><dt>Power</dt><dd>{st.kw ? `${st.kw} kW` : 'Ask the station'}</dd></div>
+          <div><dt>Price</dt><dd>{st.rate ? `${rs(st.rate)} per kWh` : 'Shown when you book'}</dd></div>
+          <div><dt>Hours</dt><dd>{st.hours}</dd></div>
+          <div><dt>Contact</dt><dd>Book here and EV Connect puts you in touch</dd></div>
+          <div><dt>NEECA registration</dt><dd>{st.neeca ? 'Number on file with EV Connect' : 'Not provided yet'}</dd></div>
+        </dl>
+        <div className="actions">
+          <Link className="btn" to={`/connect/book?type=station&station=${st.id}${st.plugs[0] ? `&plug=${encodeURIComponent(st.plugs[0])}` : ''}`}>Book a slot</Link>
+          <a className="btn btn-ghost" href={directions(st)} target="_blank" rel="noreferrer">Get directions</a>
+        </div>
+        <Report key={st.id} st={st} />
+      </div>
+    )
+  }
   return (
     <div className="result st-card" aria-live="polite">
       <p className="sample">Sample data</p>
@@ -79,6 +103,9 @@ function ChargeCost({ st }) {
   const [to, setTo] = useState(80)
   const into = (battery * Math.max(0, to - from)) / 100
   const billed = into * 1.1
+  if (!st.rate || !st.kw) {
+    return <p className="notice">{stName(st)} has not shared its {st.rate ? 'charger power' : 'rate per kWh'} with us yet, so we cannot estimate a cost. Pick another station to compare.</p>
+  }
   const mins = Math.round((billed / st.kw) * 60)
   const time = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} h ${mins % 60} min`
   return (
@@ -90,7 +117,7 @@ function ChargeCost({ st }) {
         <p className="src">Your battery size is in the car’s manual or app. Most cars charge slowly above 80%.</p>
       </div>
       <div className="result" aria-live="polite">
-        <p>At sample station {st.id}, {rs(st.rate)} per kWh</p>
+        <p>At {stName(st)}, {rs(st.rate)} per kWh</p>
         {to <= from
           ? <p className="big">Pick a higher target</p>
           : (
@@ -108,9 +135,13 @@ function ChargeCost({ st }) {
 
 export default function Connect() {
   const [plug, setPlug] = useState('All')
-  const [picked, setPicked] = useState('A')
-  const list = sampleStations.filter((s) => plug === 'All' || s.plug === plug)
-  const st = list.find((s) => s.id === picked) ?? list[0]
+  const [picked, setPicked] = useState(null)
+  const partners = usePartners()
+  const real = partners.filter((p) => p.type === 'station').map(asStation)
+  const techs = partners.filter((p) => p.type === 'tech')
+  const mobiles = partners.filter((p) => p.type === 'mobile')
+  const list = [...real, ...sampleStations].filter((s) => plug === 'All' || (s.real ? s.plugs.includes(plug) : s.plug === plug))
+  const st = list.find((s) => s.id === picked) ?? list[0] ?? sampleStations[0]
 
   return (
     <>
@@ -123,8 +154,9 @@ export default function Connect() {
         <div className="wrap">
           <h2>Find a charging station</h2>
           <p className="intro">
-            Every station here is sample data that shows how the directory will work.
-            Real stations appear only after we verify them.
+            {real.length
+              ? <>{real.length === 1 ? 'One station has' : `${real.length} stations have`} been checked and approved by the EV Connect team, listed first. The rest are sample data that shows how the directory will work.</>
+              : 'Every station here is sample data that shows how the directory will work. Real stations appear here as soon as the EV Connect team approves them.'}
           </p>
           <div className="seg" role="group" aria-label="Connector type">
             {['All', ...connectors].map((p) => (
@@ -134,15 +166,16 @@ export default function Connect() {
           <div className="split finder">
             <div>
               <StationMap list={list} picked={st.id} onPick={setPicked} />
+              {st.real && <p className="map-note">The map shows sample stations only. Use Get directions for {st.name}.</p>}
               <fieldset className="stations">
                 <legend className="vh">Stations</legend>
                 {list.map((s) => (
                   <label key={s.id} className={st.id === s.id ? 'on' : ''}>
                     <input type="radio" name="st" checked={st.id === s.id} onChange={() => setPicked(s.id)} />
-                    <span className="st-name">Sample station {s.id}<small>{s.area}</small></span>
-                    <span>{s.plug}<small>{s.kw} kW</small></span>
-                    <span>{rs(s.rate)}<small>per kWh</small></span>
-                    <span className={tone[s.status]}>{s.status}</span>
+                    <span className="st-name">{stName(s)}<small>{s.area}</small></span>
+                    <span>{s.plug}<small>{s.kw ? `${s.kw} kW` : 'Power not given'}</small></span>
+                    <span>{s.rate ? rs(s.rate) : 'Ask'}<small>per kWh</small></span>
+                    {s.real ? <span className="free st-verified">Verified</span> : <span className={tone[s.status]}>{s.status}</span>}
                   </label>
                 ))}
               </fieldset>
@@ -165,6 +198,23 @@ export default function Connect() {
           <h2>Stuck without a charge?</h2>
           <p className="intro">An electric car runs flat far from a charger. See what EV Connect does next.</p>
           <RoadRescue />
+          {mobiles.length > 0 && (
+            <>
+              <h3 className="partners-h">Mobile charging partners</h3>
+              <ul className="partner-cards">
+                {mobiles.map((m) => (
+                  <li key={m.id}>
+                    <p className="verified">Verified partner</p>
+                    <h4>{m.name}</h4>
+                    <p>{m.cover || m.area}</p>
+                    {m.plugs.length > 0 && <ul className="tags">{m.plugs.map((k) => <li key={k}>{k}</li>)}</ul>}
+                    <p className="tech-row"><span>Service charge</span><b>{m.fee ? rs(m.fee) : 'Shown before you confirm'}</b></p>
+                  </li>
+                ))}
+              </ul>
+              <Link className="btn after" to="/connect/book?type=mobile">Request mobile charging</Link>
+            </>
+          )}
           <dl className="who rescue-facts">
             <div><dt>Service charge</dt><dd>Set by the partner and shown before you confirm.</dd></div>
             <div><dt>Arrival time</dt><dd>Shown once a partner accepts your request.</dd></div>
@@ -177,8 +227,18 @@ export default function Connect() {
       <section className="band">
         <div className="wrap">
           <h2>EV technicians near you</h2>
-          <p className="intro">Sample listings. Real technicians are added after we check their training.</p>
+          <p className="intro">{techs.length ? 'Technicians checked and approved by the EV Connect team come first, then sample listings.' : 'Sample listings. Real technicians are added after we check their training.'}</p>
           <ul className="techs">
+            {techs.map((t) => (
+              <li key={t.id} className="is-real">
+                <p className="verified">Verified partner</p>
+                <h3>{t.name}</h3>
+                <p>{t.cover || t.area}</p>
+                {t.skills.length > 0 && <ul className="tags">{t.skills.map((k) => <li key={k}>{k}</li>)}</ul>}
+                <p className="tech-row"><span>Visit charge</span><b>{t.visit ? rs(t.visit) : 'Shown when you book'}</b></p>
+                <p className="tech-row"><span>EV experience</span><b>{t.years ? `${t.years} ${t.years === 1 ? 'year' : 'years'}` : 'Not given'}</b></p>
+              </li>
+            ))}
             {sampleTechs.map((t) => (
               <li key={t.id}>
                 <p className="sample">Sample</p>

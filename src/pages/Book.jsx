@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { byId, care, connectors, estimate, sampleStations, services, slots, solarSystems } from '../data.js'
+import { byId, care, connectors, estimate, rs, sampleStations, services, slots, solarSystems } from '../data.js'
 import { cleanPhone, online, send } from '../db.js'
 import { keep, load, newId, put } from '../requests.js'
 import { Steps, SubNav } from '../components/Bits.jsx'
 import Icon from '../components/Icons.jsx'
+import { usePartners } from '../partners.js'
 
 const plugs = [['', 'Not sure'], ...connectors.map((c) => [c, c])]
 const faults = ['Battery or BMS warning', 'Will not charge', 'Motor or controller fault', 'Warning light or error code', 'Other']
@@ -131,9 +132,9 @@ const today = () => {
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 
-function buildText(id, service, v) {
+function buildText(id, service, v, own, quote) {
   const kind = kindOf(service, v)
-  const fields = asks[kind || service]
+  const fields = own ?? asks[kind || service]
   const lines = [`VoltSun request ${id}`, `Service: ${byId[service].name}`]
   if (kind) lines.push(`Request: ${kinds[service].find((k) => k[0] === kind)[1]}`)
   lines.push(`Name: ${v.name}`, `Phone: ${v.phone}`, `Area: ${v.area}`)
@@ -145,7 +146,7 @@ function buildText(id, service, v) {
     const shown = type === 'select' ? opts.find((o) => o[0] === val)?.[1] ?? val : val
     lines.push(`${label.replace(' (optional)', '').replace('?', '')}: ${shown}`)
   }
-  const e = estimate(service, { ...v, type: kind })
+  const e = quote ?? estimate(service, { ...v, type: kind })
   if (e) lines.push(`Estimate: ${e.price}`)
   if (v.notes) lines.push(`Notes: ${v.notes}`)
   return lines.join('\n')
@@ -290,12 +291,16 @@ export function ServiceBook({ service }) {
   const [copied, setCopied] = useState('')
   const setK = (k) => (val) => setV({ ...v, [k]: val })
   const set = (k) => (e) => setK(k)(e.target.value)
+  // Stations approved by the EV Connect team can be booked by name
+  const realStations = usePartners(service === 'connect').filter((p) => p.type === 'station')
 
   // A request made on another service's page opens there
   if (old && old.service !== service && byId[old.service]) return <Navigate replace to={`${byId[old.service].path}/book?edit=${old.id}`} />
 
   const kind = kindOf(service, v)
-  const fields = asks[kind || service]
+  const fields = asks[kind || service].map((f) => (f[0] === 'station' && realStations.length
+    ? [f[0], f[1], f[2], [f[3][0], ...realStations.map((p) => [p.id, `${p.name}${p.area ? `, ${p.area}` : ''} (verified)`]), ...f[3].slice(1)], ...f.slice(4)]
+    : f))
   const ownDate = fields.some((f) => f[0] === 'date')
   const kindLabel = kind && kinds[service].find((k) => k[0] === kind)[1]
 
@@ -303,7 +308,7 @@ export function ServiceBook({ service }) {
     e.preventDefault()
     if (busy) return
     setBusy(true)
-    const text = buildText(id, service, v)
+    const text = buildText(id, service, v, fields, quote)
     const row = {
       id, kind: 'booking', service,
       label: kind ? `${s.short}: ${kindLabel}` : s.name,
@@ -323,7 +328,13 @@ export function ServiceBook({ service }) {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
-  const quote = estimate(service, { ...v, type: kind })
+  const realSt = kind === 'station' && realStations.find((p) => p.id === v.station)
+  const kwh = Number(v.kwh)
+  const quote = realSt
+    ? realSt.rate && kwh > 0
+      ? { price: rs(kwh * realSt.rate), note: `${kwh} kWh at ${rs(realSt.rate)} per kWh, the rate ${realSt.name} gave us. The final bill depends on the station's meter.` }
+      : { price: realSt.rate ? `${rs(realSt.rate)} per kWh` : 'Rate shown when the station confirms', note: realSt.rate ? 'Add the energy you need to see an estimate.' : 'The station tells you its rate before you confirm.' }
+    : estimate(service, { ...v, type: kind })
 
   const copy = async () => {
     try {
