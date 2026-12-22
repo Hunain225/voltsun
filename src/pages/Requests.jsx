@@ -32,6 +32,7 @@ function Lookup() {
         {out && !out.error && !out.row && 'No request matches that ID and number.'}
         {out?.row && <><strong>{out.row.id}</strong>, {out.row.label}: <em className={`badge ${tone[out.row.status] ?? ''}`}>{out.row.status}</em> Last change {when(out.row.updated_at)}.</>}
       </p>
+      {out?.row?.reply && <p className="reply"><b>Reply from VoltSun</b>{out.row.reply}</p>}
     </form>
   )
 }
@@ -52,8 +53,8 @@ export default function Requests() {
     let stop = false
     Promise.all(load().filter((r) => r.sent && r.phone).map(async (r) => [r.id, await statusOf(r.id, r.phone)])).then((all) => {
       if (stop) return
-      const fresh = Object.fromEntries(all.filter(([, x]) => x.row).map(([id, x]) => [id, x.row.status]))
-      update(load().map((r) => (fresh[r.id] ? { ...r, status: fresh[r.id] } : r)))
+      const fresh = Object.fromEntries(all.filter(([, x]) => x.row).map(([id, x]) => [id, x.row]))
+      update(load().map((r) => (fresh[r.id] ? { ...r, status: fresh[r.id].status, reply: fresh[r.id].reply ?? null, changed: fresh[r.id].updated_at } : r)))
     })
     return () => { stop = true }
   }, [])
@@ -85,7 +86,9 @@ export default function Requests() {
         </p>
         <dl className="legend-list">
           <div><dt>Pending</dt><dd>Waiting for a team member or partner to confirm.</dd></div>
+          <div><dt>Received</dt><dd>Your message or report reached the team.</dd></div>
           <div><dt>Confirmed</dt><dd>{online ? 'A team member has accepted it and will contact you.' : 'Appears once VoltSun is live and someone accepts your request.'}</dd></div>
+          <div><dt>Done</dt><dd>The work is finished, or the team has dealt with it.</dd></div>
           <div><dt>Cancelled</dt><dd>You or the team cancelled it. You can still read or remove it.</dd></div>
         </dl>
         {(removed || note) && (
@@ -119,6 +122,7 @@ export default function Requests() {
                       </summary>
                       <pre className="ticket">{r.text}</pre>
                     </details>
+                    {r.reply && <p className="reply"><b>Reply from VoltSun{r.changed && `, ${when(r.changed)}`}</b>{r.reply}</p>}
                     <div className="actions">
                       {online && r.row && !r.sent && status !== 'Cancelled' && <button type="button" className="btn btn-sm" onClick={() => retry(r)}>Send to the team</button>}
                       {status !== 'Cancelled' && <a className={`btn btn-sm ${online ? 'btn-ghost' : ''}`} href={`https://wa.me/?text=${encodeURIComponent(r.text)}`} target="_blank" rel="noreferrer" onClick={() => change(r, { shared: true })}>Share on WhatsApp</a>}

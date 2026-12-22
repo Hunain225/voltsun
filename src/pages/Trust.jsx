@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Photo } from '../components/Media.jsx'
 import { byId, contact } from '../data.js'
 import { cleanPhone, online, send } from '../db.js'
-import { newId } from '../requests.js'
+import { keep, newId } from '../requests.js'
 
 const team = [['Syed Umer Shah', 'install'], ['Hunain Naveed', 'care'], ['Hassam Ali', 'charge'], ['Ubaid Raza', 'connect']]
 
@@ -87,7 +87,10 @@ export function Contact() {
             setReady(text)
             if (!online) return
             setBusy(true)
-            setSent(await send({ id: newId(), kind: 'contact', label: `Message: ${v.topic}`, name: v.name.trim(), phone: v.phone ? cleanPhone(v.phone) : null, message: text, details: { topic: v.topic } }))
+            const row = { id: newId(), kind: 'contact', label: `Message: ${v.topic}`, name: v.name.trim(), phone: v.phone ? cleanPhone(v.phone) : null, message: text, details: { topic: v.topic } }
+            const out = await send(row)
+            if (out.ok) keep(row, true, { status: 'Received' })
+            setSent({ ...out, id: row.id })
             setBusy(false)
           }}>
             <div className="fields">
@@ -98,7 +101,7 @@ export function Contact() {
             </div>
             <button className="btn" disabled={busy}>{busy ? 'Sending…' : online ? 'Send my message' : 'Prepare my message'}</button>
           </form>
-          {online && sent && <p className={sent.ok ? 'notice after' : 'form-error after'} role="status">{sent.ok ? 'Thank you. Your message has reached the team.' : sent.error}</p>}
+          {online && sent && <p className={sent.ok ? 'notice after' : 'form-error after'} role="status">{sent.ok ? <>Thank you. Your message <strong>{sent.id}</strong> has reached the team. We will reply on your mobile, and the reply also appears in <Link to="/requests">My requests</Link>.</> : sent.error}</p>}
           {ready && !sent?.ok && !busy && (
             <div className="after" aria-live="polite">
               <pre className="ticket">{ready}</pre>

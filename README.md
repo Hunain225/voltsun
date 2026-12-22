@@ -37,8 +37,39 @@ npm run dev
 - Photos: `public/photos`, with credits in `src/content/photos.json`
 - Public WhatsApp number: `contact.whatsapp` in `src/data.js`. Leave it empty until the team has one.
 
+## Database and team page
+
+Bookings, partner applications, reports and messages go to a Supabase database when two
+environment variables are set (in Vercel, and in `.env.local` for your own computer):
+
+```
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_KEY=sb_publishable_...
+```
+
+Without them the site still works, and requests stay in the visitor's browser.
+
+Setting up or upgrading the database: open Supabase, SQL Editor, New query, paste all of
+`supabase/schema.sql` and Run. It is safe to run again after this file changes.
+
+The team page is at `/team` (link: Team login, in the footer). Each member:
+
+1. gets a login in Supabase: Authentication, Users, Add user, with Auto Confirm ticked;
+2. is added to the team list in the SQL Editor, with the service they look after
+   (`install`, `care`, `charge`, `connect`, or `null` for all):
+
+   ```sql
+   insert into public.team (email, name, service) values ('their@email.com', 'Name', 'care')
+     on conflict (email) do update set name = excluded.name, service = excluded.service;
+   ```
+
+On the team page members see their own service first, confirm or finish requests in one
+click, write a reply that the customer sees in My requests, keep private notes, open partner
+documents, message the customer on WhatsApp, and download the list for Excel.
+
 ## Good to know
 
 - Prices and projections are planning figures from our reports.
 - Stations on the EV Connect page are samples.
-- The booking form prepares a message to share on WhatsApp. It has no backend.
+- Sign-ups are turned off in Supabase, so only accounts the team creates can sign in.
+- Never put the Supabase secret key or database password in this repository.

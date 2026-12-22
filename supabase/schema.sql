@@ -19,6 +19,9 @@ create table if not exists public.requests (
   files       text[] not null default '{}' check (cardinality(files) <= 5),
   team_note   text check (char_length(team_note) <= 1000)
 );
+-- Added later; these lines also upgrade a database made with an older copy of this file
+alter table public.requests add column if not exists reply text check (char_length(reply) <= 1000);
+alter table public.requests add column if not exists handled_by text;
 create index if not exists requests_created on public.requests (created_at desc);
 create index if not exists requests_phone on public.requests (phone, created_at);
 
@@ -26,6 +29,9 @@ create index if not exists requests_phone on public.requests (phone, created_at)
 --    Add yours at the bottom of this file, or later with:
 --    insert into public.team (email) values ('name@example.com');
 create table if not exists public.team (email text primary key);
+alter table public.team add column if not exists name text;
+-- The service this member looks after: install, care, charge or connect. Empty means all of them.
+alter table public.team add column if not exists service text check (service in ('install', 'care', 'charge', 'connect'));
 
 alter table public.requests enable row level security;
 alter table public.team enable row level security;  -- no policies: nobody can read it through the API
@@ -34,7 +40,7 @@ alter table public.team enable row level security;  -- no policies: nobody can r
 -- Visitors may only add rows; the team (checked by the policies below) may read and update.
 revoke all on public.requests, public.team from anon, authenticated;
 grant insert on public.requests to anon, authenticated;
-grant select, update on public.requests to authenticated;
+grant select, update, delete on public.requests to authenticated;
 
 create or replace function public.is_team() returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -56,6 +62,8 @@ begin
   new.created_at := now();
   new.updated_at := now();
   new.team_note := null;
+  new.reply := null;
+  new.handled_by := null;
   new.status := case new.kind when 'partner' then 'Waiting for review' when 'booking' then 'Pending' else 'Received' end;
   return new;
 end $$;
@@ -64,10 +72,14 @@ drop trigger if exists on_new_request on public.requests;
 create trigger on_new_request before insert on public.requests
   for each row execute function public.on_new_request();
 
+-- Records who made the change: a team member's name, or Customer when they cancel
 create or replace function public.on_update_request() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   new.updated_at := now();
+  new.handled_by := coalesce(
+    (select coalesce(t.name, t.email) from public.team t where lower(t.email) = lower(auth.jwt() ->> 'email')),
+    'Customer');
   new.id := old.id;
   new.created_at := old.created_at;
   return new;
@@ -90,11 +102,24 @@ drop policy if exists "team can update requests" on public.requests;
 create policy "team can update requests" on public.requests
   for update to authenticated using (public.is_team()) with check (public.is_team());
 
--- 5. Customers check or cancel their own request with its ID and their mobile number
-create or replace function public.request_status(p_id text, p_phone text)
-returns table (id text, label text, service text, kind text, status text, created_at timestamptz, updated_at timestamptz)
+drop policy if exists "team can delete requests" on public.requests;
+create policy "team can delete requests" on public.requests
+  for delete to authenticated using (public.is_team());
+
+-- The signed-in member's own name and service, for the team page
+create or replace function public.team_me() returns table (email text, name text, service text)
 language sql stable security definer set search_path = '' as $$
-  select r.id, r.label, r.service, r.kind, r.status, r.created_at, r.updated_at
+  select t.email, t.name, t.service from public.team t where lower(t.email) = lower(auth.jwt() ->> 'email')
+$$;
+revoke execute on function public.team_me() from public, anon;
+grant execute on function public.team_me() to authenticated;
+
+-- 5. Customers check or cancel their own request with its ID and their mobile number
+drop function if exists public.request_status(text, text);
+create function public.request_status(p_id text, p_phone text)
+returns table (id text, label text, service text, kind text, status text, reply text, created_at timestamptz, updated_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select r.id, r.label, r.service, r.kind, r.status, r.reply, r.created_at, r.updated_at
   from public.requests r
   where r.id = upper(trim(p_id)) and r.phone is not null and r.phone = p_phone
 $$;
@@ -129,5 +154,12 @@ drop policy if exists "team can open partner documents" on storage.objects;
 create policy "team can open partner documents" on storage.objects
   for select to authenticated using (bucket_id = 'partner-docs' and public.is_team());
 
--- 7. Your team. Change the email to the one you will log in with, then run.
--- insert into public.team (email) values ('your-email@example.com') on conflict do nothing;
+drop policy if exists "team can delete partner documents" on storage.objects;
+create policy "team can delete partner documents" on storage.objects
+  for delete to authenticated using (bucket_id = 'partner-docs' and public.is_team());
+
+-- 7. Your team. One line per member: email they log in with, their name, and their service
+--    (install, care, charge or connect; null to see everything first). Create their login first in
+--    Authentication > Users > Add user, with Auto Confirm ticked.
+-- insert into public.team (email, name, service) values ('your-email@example.com', 'Your name', 'care')
+--   on conflict (email) do update set name = excluded.name, service = excluded.service;
