@@ -186,6 +186,39 @@ function Row({ r, fresh, replies, onSave, onDelete }) {
   )
 }
 
+// Members get a first password from the project lead and set their own here
+function NewPassword({ onDone }) {
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const go = async (e) => {
+    e.preventDefault()
+    if (a !== b) return setMsg({ bad: true, text: 'The two passwords are not the same.' })
+    setBusy(true)
+    const db = await getDb()
+    const { error } = await db.auth.updateUser({ password: a })
+    setBusy(false)
+    if (error) return setMsg({ bad: true, text: /same|different/i.test(error.message) ? 'That is your current password. Choose a new one.' : /weak|short|least/i.test(error.message) ? 'Too easy to guess. Use at least 8 characters.' : 'Could not change it. Please try again.' })
+    setA(''); setB('')
+    setMsg({ text: 'Your password is changed. Use the new one next time you sign in.' })
+  }
+  return (
+    <form className="team-pass" onSubmit={go}>
+      <h2>Change your password</h2>
+      <div className="fields">
+        <label><span>New password</span><input type="password" required minLength="8" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} /></label>
+        <label><span>Type it again</span><input type="password" required minLength="8" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} /></label>
+      </div>
+      {msg && <p className={msg.bad ? 'form-error' : 'notice'} role="status">{msg.text}</p>}
+      <div className="actions">
+        <button className="btn btn-sm" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>Close</button>
+      </div>
+    </form>
+  )
+}
+
 const SEEN = 'voltsun-team-seen'
 
 export default function Team() {
@@ -204,6 +237,7 @@ export default function Team() {
   const [loaded, setLoaded] = useState(null)
   const [seen] = useState(() => Number(localStorage.getItem(SEEN)) || Date.now())
   const tabBar = useRef(null)
+  const [pw, setPw] = useState(false)
 
   // On a phone the tabs scroll sideways: keep the chosen one in view
   useEffect(() => {
@@ -338,9 +372,11 @@ export default function Team() {
               <div className="actions">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={refresh} disabled={busy}>{busy ? 'Loading…' : 'Refresh'}</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportCsv(shown)} disabled={!shown.length}>Download list</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPw(!pw)} aria-expanded={pw}>Change password</button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={signOut}>Sign out</button>
               </div>
             </div>
+            {pw && <NewPassword onDone={() => setPw(false)} />}
 
             {!replies && me && <p className="notice">Your database is on an older version. Run the latest <code>supabase/schema.sql</code> in Supabase to turn on replies to customers, member names and deleting.</p>}
 
@@ -390,6 +426,7 @@ export default function Team() {
                 <li><b>Reply to the customer</b> is shown to them with the status. The <b>team note</b> stays private.</li>
                 <li><b>WhatsApp with a ready message</b> opens a chat with the status and your reply already written.</li>
                 <li><b>Download list</b> saves what you see as a file that opens in Excel or Google Sheets.</li>
+                <li><b>Change password</b> at the top: do this after your first sign-in, so only you know it.</li>
                 <li><b>Delete</b> only tests and spam. Mark real requests Done or Cancelled, so the record stays.</li>
                 <li><b>Adding a member:</b> in Supabase, open Authentication, Users, Add user, and tick Auto Confirm. Then run this in the SQL Editor, with install, care, charge or connect as the service:
                   <code>insert into public.team (email, name, service) values ('their@email.com', 'Name', 'charge');</code></li>

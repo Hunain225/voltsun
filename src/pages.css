@@ -459,6 +459,10 @@ summary::-webkit-details-marker { display: none; }
 .team-bar p strong { color: var(--ink); }
 .team-bar .actions { margin: 0; }
 .team-page .notice { margin-top: 1.25rem; }
+.team-pass { margin-top: 1.5rem; padding: 1.25rem 1.4rem; border: 1.5px solid var(--line); border-radius: var(--r); max-width: 640px; }
+.team-pass h2 { font-size: 1.3rem; }
+.team-pass .fields { margin-block: 1rem; }
+.team-pass .actions { margin-top: 1rem; }
 
 /* Service tabs with the number waiting */
 .team-tabs { position: relative; display: flex; gap: .4rem; margin-top: 2rem; padding-bottom: .1rem; border-bottom: 2px solid var(--line); overflow-x: auto; scrollbar-width: thin; }
