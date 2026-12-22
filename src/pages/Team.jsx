@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icons.jsx'
+import Logo from '../components/Logo.jsx'
 import '../dash.css'
 import { byId, services } from '../data.js'
 import { getDb, online } from '../db.js'
@@ -79,12 +80,20 @@ function exportCsv(rows) {
   URL.revokeObjectURL(url)
 }
 
-function Mark() {
+const Mark = () => <Logo size={34} />
+
+// A password box with a button to show or hide what was typed
+function PasswordField({ label, value, onChange, auto = 'current-password', min }) {
+  const [show, setShow] = useState(false)
   return (
-    <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--ink)" />
-      <path d="M17.5 6L9 18h6l-1 8 8.5-12h-6z" fill="var(--sun)" />
-    </svg>
+    <label><span>{label}</span>
+      <span className="pass-box">
+        <input type={show ? 'text' : 'password'} required minLength={min} autoComplete={auto} value={value} onChange={(e) => onChange(e.target.value)} />
+        <button type="button" className="pass-eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
+          <Icon name={show ? 'eyeOff' : 'eye'} size={19} />
+        </button>
+      </span>
+    </label>
   )
 }
 
@@ -110,7 +119,7 @@ function Login({ onIn }) {
         <p>For VoltSun team members. Use the email and password the project lead gave you.</p>
         <form onSubmit={go}>
           <label><span>Email</span><input type="email" required autoComplete="username" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          <label><span>Password</span><input type="password" required autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+          <PasswordField label="Password" value={pass} onChange={setPass} />
           {err && <p className="form-error" role="alert">{err}</p>}
           <button className="btn btn-lg" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
@@ -157,8 +166,8 @@ function NewPassword({ onDone }) {
   return (
     <form className="team-pass" onSubmit={go}>
       <p className="muted">Choose a password only you know. At least 8 characters.</p>
-      <label><span>New password</span><input type="password" required minLength="8" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} /></label>
-      <label><span>Type it again</span><input type="password" required minLength="8" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} /></label>
+      <PasswordField label="New password" value={a} onChange={setA} auto="new-password" min="8" />
+      <PasswordField label="Type it again" value={b} onChange={setB} auto="new-password" min="8" />
       {msg && <p className={msg.bad ? 'form-error' : 'notice'} role="status">{msg.text}</p>}
       <div className="modal-actions">
         <button type="button" className="btn btn-ghost" onClick={onDone}>Close</button>
@@ -171,7 +180,7 @@ function NewPassword({ onDone }) {
 function Help() {
   return (
     <ol className="help-steps">
-      <li><b>Pick a service on the left.</b> You start on the one you look after. The number shows requests that still need a reply.</li>
+      <li><b>Your requests are on the left.</b> Each member sees only the service they look after. Admins see every service and the general messages. The number shows requests that still need a reply.</li>
       <li><b>Click a request</b> to open it on the right, with the customer, the details and what to do next.</li>
       <li><b>Use the big button</b> to move it on: Confirm booking, Mark as done, Approve partner. The customer sees the new status straight away in My requests.</li>
       <li><b>Write a reply to the customer</b> if they need to know something, such as a visit time. The <b>team note</b> is only for the team.</li>
@@ -179,7 +188,8 @@ function Help() {
       <li><b>Download</b> saves the list you see as a file for Excel or Google Sheets.</li>
       <li><b>Delete</b> only tests and spam. Mark real requests Done or Cancelled so the record stays.</li>
       <li><b>Adding a member:</b> in Supabase open Authentication, Users, Add user and tick Auto Confirm. Then run in the SQL Editor:
-        <code>insert into public.team (email, name, service) values ('their@email.com', 'Name', 'charge');</code></li>
+        <code>insert into public.team (email, name, service) values ('their@email.com', 'Name', 'charge');</code>
+        To let someone see every service: <code>update public.team set admin = true where email = 'their@email.com';</code></li>
     </ol>
   )
 }
@@ -361,13 +371,15 @@ export default function Team() {
       // Older database without team_me: check membership the old way and hide replies
       setReplies(false)
       const t = await db.rpc('is_team')
-      mine = t.data ? { email: '', name: null, service: null } : null
+      mine = t.data ? { email: '', name: null, service: null, admin: true } : null
     } else setReplies(true)
-    setMe(mine)
+    // The database already hides other services from members; this keeps the screen in step
+    const all = !mine?.service || mine.admin
+    setMe(mine ? { ...mine, all } : null)
     setErr(mine ? '' : 'You are signed in, but your email is not on the team list yet, so no requests are shown. Ask the project lead to add it.')
-    setRows(data)
+    setRows(mine ? data.filter((r) => all || r.service === mine.service) : [])
     setLoaded(new Date())
-    setTab((t) => t ?? mine?.service ?? 'all')
+    setTab((t) => (all ? t ?? 'all' : mine?.service ?? 'all'))
   }, [])
 
   useEffect(() => { if (session) refresh() }, [session, refresh])
@@ -457,6 +469,7 @@ export default function Team() {
   ]
   const tabName = tab === 'all' || !tab ? 'All requests' : tab === 'none' ? 'General messages' : byId[tab]?.name
   const who = me?.name || session.user.email
+  const myTabs = me?.all ? tabs : tabs.filter(([id]) => id === me?.service)
 
   return (
     <div className="dash">
@@ -464,16 +477,16 @@ export default function Team() {
         <Link to="/" className="dash-brand"><Mark /><span>VoltSun <b>Team</b></span></Link>
         <div className="dash-user">
           <span className="avatar">{initials(who)}</span>
-          <div><strong>{who}</strong><span>{me?.service ? `Looks after ${byId[me.service]?.short}` : 'Sees all services'}</span></div>
+          <div><strong>{who}</strong><span>{me?.all ? (me?.service ? `Admin, leads ${byId[me.service]?.short}` : 'Admin, all services') : `${byId[me?.service]?.short ?? ''} team`}</span></div>
         </div>
         <p className="side-label">Requests</p>
         <nav className="side-nav" aria-label="Service">
-          {tabs.map(([id, label]) => {
+          {myTabs.map(([id, label]) => {
             const n = count(rows.filter((r) => id === 'all' || svcOf(r) === id), waitingSet)
             return (
               <button key={id} type="button" aria-pressed={(tab ?? 'all') === id} onClick={() => { setTab(id); setPick(null) }}>
                 <Icon name={id} size={18} />
-                <span>{label}{me?.service === id && <small>Yours</small>}</span>
+                <span>{label}{me?.all && me?.service === id && <small>Yours</small>}</span>
                 {n > 0 && <b className="count" title={`${n} need a reply`}>{n}</b>}
               </button>
             )

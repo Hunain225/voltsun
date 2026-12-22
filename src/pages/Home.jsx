@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icons.jsx'
+import EnergyFlow from '../components/EnergyFlow.jsx'
 import { Count, Photo } from '../components/Media.jsx'
 import { byId, services } from '../data.js'
 
@@ -55,11 +56,13 @@ function Doors() {
 }
 
 export default function Home() {
+  const [time, setTime] = useState('day')
   return (
     <>
-      <section className="hero-photo">
+      <section className="hero-photo hero-home" data-time={time}>
         <img src="/photos/install-roof.webp" srcSet="/photos/install-roof-s.webp 640w, /photos/install-roof.webp 1280w" sizes="100vw" alt="" fetchPriority="high" />
-        <div className="wrap hero-copy">
+        <div className="wrap hero-grid">
+        <div className="hero-copy">
           <p className="eyebrow">Solar and EV services for Karachi</p>
           <h1>Solar, from your roof to your ride</h1>
           <p className="lede">
@@ -70,6 +73,8 @@ export default function Home() {
             <Link className="btn btn-lg" to="/book">Book a service</Link>
             <a className="btn btn-lg btn-light" href="#services">Explore services</a>
           </div>
+        </div>
+        <EnergyFlow time={time} setTime={setTime} />
         </div>
       </section>
 

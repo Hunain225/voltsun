@@ -10,6 +10,13 @@
 .nav-app .nav-in { width: calc(100% - 3rem); max-width: none; }
 .dash-user .avatar, .person .avatar { color: #fff; font-size: .9rem; }
 
+/* Password with show and hide */
+.pass-box { position: relative; display: block; }
+.pass-box input { padding-right: 3rem !important; }
+.pass-eye { position: absolute; top: 50%; right: .35rem; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: #7a849a; cursor: pointer; transform: translateY(-50%); }
+.pass-eye:hover { color: var(--ink); background: var(--mist); }
+.pass-eye[aria-pressed='true'] { color: var(--blue); }
+
 /* Sign in */
 .auth { display: grid; place-items: center; align-content: center; gap: 1.25rem; min-height: calc(100vh - 71px); padding: 3rem 1.25rem; background: radial-gradient(800px 400px at 50% -10%, #dfe7ff, transparent 70%), var(--mist); }
 .auth-card { width: min(440px, 100%); padding: 2.25rem 2rem; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); box-shadow: var(--shadow-lg); }

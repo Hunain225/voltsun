@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { contact, services } from '../data.js'
 import { online } from '../db.js'
 import Icon from './Icons.jsx'
+import Logo from './Logo.jsx'
 
 const titles = {
   '/': 'VoltSun: solar, from your roof to your ride',
@@ -27,15 +28,6 @@ const canHover = () => window.matchMedia('(hover: hover) and (min-width: 1081px)
 // True when a team member is signed in on this browser (Supabase keeps the session here)
 const signedIn = () => {
   try { return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token')) } catch { return false }
-}
-
-function Logo() {
-  return (
-    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--ink)" />
-      <path d="M17.5 6L9 18h6l-1 8 8.5-12h-6z" fill="var(--sun)" />
-    </svg>
-  )
 }
 
 function Drop({ s, open, setOpen }) {

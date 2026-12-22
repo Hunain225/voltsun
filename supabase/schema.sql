@@ -32,6 +32,8 @@ create table if not exists public.team (email text primary key);
 alter table public.team add column if not exists name text;
 -- The service this member looks after: install, care, charge or connect. Empty means all of them.
 alter table public.team add column if not exists service text check (service in ('install', 'care', 'charge', 'connect'));
+-- Admins see every service and the general messages. Other members see only their own service.
+alter table public.team add column if not exists admin boolean not null default false;
 
 alter table public.requests enable row level security;
 alter table public.team enable row level security;  -- no policies: nobody can read it through the API
@@ -45,6 +47,23 @@ grant select, update, delete on public.requests to authenticated;
 create or replace function public.is_team() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.team where lower(email) = lower(auth.jwt() ->> 'email'))
+$$;
+
+-- Who may see a request: admins, and members without a service, see everything;
+-- other members see only requests for their own service
+create or replace function public.can_see(p_service text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.team t
+    where lower(t.email) = lower(auth.jwt() ->> 'email')
+      and (t.admin or t.service is null or t.service = p_service)
+  )
+$$;
+
+-- Partner documents sit in a folder named after their request
+create or replace function public.can_see_doc(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.requests r where r.id = split_part(p_name, '/', 1) and public.can_see(r.service))
 $$;
 
 -- 3. New rows: the server sets the status and times, and slows down floods
@@ -96,20 +115,21 @@ create policy "anyone can send a request" on public.requests
 
 drop policy if exists "team can read requests" on public.requests;
 create policy "team can read requests" on public.requests
-  for select to authenticated using (public.is_team());
+  for select to authenticated using (public.can_see(service));
 
 drop policy if exists "team can update requests" on public.requests;
 create policy "team can update requests" on public.requests
-  for update to authenticated using (public.is_team()) with check (public.is_team());
+  for update to authenticated using (public.can_see(service)) with check (public.can_see(service));
 
 drop policy if exists "team can delete requests" on public.requests;
 create policy "team can delete requests" on public.requests
-  for delete to authenticated using (public.is_team());
+  for delete to authenticated using (public.can_see(service));
 
--- The signed-in member's own name and service, for the team page
-create or replace function public.team_me() returns table (email text, name text, service text)
+-- The signed-in member's own name, service and role, for the team page
+drop function if exists public.team_me();
+create function public.team_me() returns table (email text, name text, service text, admin boolean)
 language sql stable security definer set search_path = '' as $$
-  select t.email, t.name, t.service from public.team t where lower(t.email) = lower(auth.jwt() ->> 'email')
+  select t.email, t.name, t.service, t.admin from public.team t where lower(t.email) = lower(auth.jwt() ->> 'email')
 $$;
 revoke execute on function public.team_me() from public, anon;
 grant execute on function public.team_me() to authenticated;
@@ -138,6 +158,10 @@ end $$;
 grant execute on function public.request_status(text, text) to anon, authenticated;
 grant execute on function public.cancel_request(text, text) to anon, authenticated;
 grant execute on function public.is_team() to authenticated;
+revoke execute on function public.can_see(text) from public, anon;
+revoke execute on function public.can_see_doc(text) from public, anon;
+grant execute on function public.can_see(text) to authenticated;
+grant execute on function public.can_see_doc(text) to authenticated;
 
 -- 6. Partner documents: anyone can upload into a folder named after their application ID,
 --    only the team can open them. 5 MB per file, PDF or images.
@@ -152,14 +176,16 @@ create policy "anyone can upload partner documents" on storage.objects
 
 drop policy if exists "team can open partner documents" on storage.objects;
 create policy "team can open partner documents" on storage.objects
-  for select to authenticated using (bucket_id = 'partner-docs' and public.is_team());
+  for select to authenticated using (bucket_id = 'partner-docs' and public.can_see_doc(name));
 
 drop policy if exists "team can delete partner documents" on storage.objects;
 create policy "team can delete partner documents" on storage.objects
-  for delete to authenticated using (bucket_id = 'partner-docs' and public.is_team());
+  for delete to authenticated using (bucket_id = 'partner-docs' and public.can_see_doc(name));
 
 -- 7. Your team. One line per member: email they log in with, their name, and their service
 --    (install, care, charge or connect; null to see everything first). Create their login first in
 --    Authentication > Users > Add user, with Auto Confirm ticked.
 -- insert into public.team (email, name, service) values ('your-email@example.com', 'Your name', 'care')
 --   on conflict (email) do update set name = excluded.name, service = excluded.service;
+-- Make the project lead an admin, who sees every service:
+-- update public.team set admin = true where email = 'your-email@example.com';
