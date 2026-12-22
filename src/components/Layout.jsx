@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { contact, services } from '../data.js'
 import { online } from '../db.js'
+import Icon from './Icons.jsx'
 
 const titles = {
   '/': 'VoltSun: solar, from your roof to your ride',
@@ -23,12 +24,16 @@ const titles = {
 // Hover opens a menu only where there is a mouse and the full menu bar
 const canHover = () => window.matchMedia('(hover: hover) and (min-width: 1081px)').matches
 
+// True when a team member is signed in on this browser (Supabase keeps the session here)
+const signedIn = () => {
+  try { return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token')) } catch { return false }
+}
+
 function Logo() {
   return (
     <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-      <circle cx="16" cy="11" r="7" fill="var(--sun)" />
-      <path d="M4 28l4-10h16l4 10z" fill="var(--blue)" />
-      <path d="M16 18v10M6 23h20" stroke="#fff" strokeWidth="1.5" />
+      <rect width="32" height="32" rx="8" fill="var(--ink)" />
+      <path d="M17.5 6L9 18h6l-1 8 8.5-12h-6z" fill="var(--sun)" />
     </svg>
   )
 }
@@ -69,11 +74,14 @@ export default function Layout() {
   const [open, setOpen] = useState(false)
   const [drop, setDrop] = useState(null)
   const nav = useRef(null)
+  const [member, setMember] = useState(signedIn)
+  const app = pathname === '/team'
 
   useEffect(() => {
     setOpen(false)
     setDrop(null)
     document.title = titles[pathname] ?? 'Page not found | VoltSun'
+    setMember(signedIn())
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     else window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, search, hash])
@@ -95,7 +103,7 @@ export default function Layout() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <header className="nav">
+      <header className={`nav ${app ? 'nav-app' : ''}`}>
         <div className="wrap nav-in">
           <Link className="brand" to="/"><Logo />VoltSun</Link>
           <button
@@ -110,33 +118,39 @@ export default function Layout() {
             <NavLink end to="/">Home</NavLink>
             {services.map((s) => <Drop key={s.id} s={s} open={drop === s.id} setOpen={setDrop} />)}
             <NavLink to="/plan">Business plan</NavLink>
-            <Link className="btn btn-sm" to="/book">Book a service</Link>
+            <span className="nav-end">
+              {online && <NavLink className="nav-login" to="/team"><Icon name={member ? 'all' : 'login'} size={18} />{member ? 'Dashboard' : 'Log in'}</NavLink>}
+              <Link className="btn btn-sm" to="/book">Book a service</Link>
+            </span>
           </nav>
         </div>
       </header>
-      <main id="main"><div className="page" key={pathname + search}><Outlet /></div></main>
-      <footer className="foot">
+      <main id="main" className={app ? 'is-app' : ''}><div className="page" key={pathname + search}><Outlet /></div></main>
+      {!app && <footer className="foot">
         <div className="wrap foot-in">
           <div>
-            <p className="foot-brand">VoltSun</p>
+            <p className="foot-brand"><Logo />VoltSun</p>
             <p>
               A group project for the Entrepreneurship course, BS Computer Science,
               Sindh Madressatul Islam University, Karachi.
             </p>
           </div>
           <ul>
+            <li className="foot-h">Services</li>
             {services.map((s) => (
               <li key={s.id}><Link to={s.path}>{s.name}</Link></li>
             ))}
             <li><Link to="/connect/partners">Join as a partner</Link></li>
           </ul>
           <ul>
+            <li className="foot-h">Customers</li>
             <li><Link to="/book">Book a service</Link></li>
             <li><Link to="/requests">My requests</Link></li>
             <li><Link to="/plan">Business plan</Link></li>
             <li><Link to="/faq">Questions and answers</Link></li>
           </ul>
           <ul>
+            <li className="foot-h">Company</li>
             <li><Link to="/about">About us</Link></li>
             <li><Link to="/contact">Contact</Link></li>
             <li><Link to="/policies">Privacy and terms</Link></li>
@@ -148,7 +162,7 @@ export default function Layout() {
             <Link to="/team">Team login</Link>
           </p>
         </div>
-      </footer>
+      </footer>}
       {contact.whatsapp && (
         <a className="wa" href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp us</a>
       )}

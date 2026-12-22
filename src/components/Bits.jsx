@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { byId, services } from '../data.js'
-import Scene from './Scene.jsx'
+import { byId } from '../data.js'
 import { Photo } from './Media.jsx'
 
 export function SubNav({ id }) {
@@ -22,25 +21,26 @@ export function SubNav({ id }) {
   )
 }
 
+const heroPhoto = { install: 'install-roof', care: 'care-array', charge: 'charge-canopy', connect: 'ev-station' }
+
 export function ServiceHead({ id, title, children }) {
-  const i = services.findIndex((s) => s.id === id)
   const s = byId[id]
+  const ph = heroPhoto[id]
   return (
     <>
-      <section className="s-head" data-time="day">
-        <div className="wrap s-head-in">
-          <div className="s-head-text">
-            <h1>{title}</h1>
+      <section className="hero-photo s-hero">
+        <img src={`/photos/${ph}.webp`} srcSet={`/photos/${ph}-s.webp 640w, /photos/${ph}.webp 1280w`} sizes="100vw" alt="" fetchPriority="high" />
+        <div className="wrap hero-copy">
+          <p className="eyebrow">{s.name}</p>
+          <h1>{title}</h1>
             <p className="lede">{children}</p>
             <div className="actions">
-              <Link className="btn" to={`/book?service=${id}`}>{id === 'connect' ? 'Book EV help' : 'Book this service'}</Link>
+              <Link className="btn btn-lg" to={`/book?service=${id}`}>{id === 'connect' ? 'Book EV help' : 'Book this service'}</Link>
               {s.pages.some(([p]) => p === 'plan')
-                ? <Link className="btn btn-ghost" to={`${s.path}/plan`}>See the plan</Link>
-                : <Link className="btn btn-ghost" to={`${s.path}/${s.pages[0][0]}`}>Read the idea</Link>}
+                ? <Link className="btn btn-lg btn-light" to={`${s.path}/plan`}>See the plan</Link>
+                : <Link className="btn btn-lg btn-light" to={`${s.path}/${s.pages[0][0]}`}>Read the idea</Link>}
             </div>
             <p className="led-by">{s.venture}, led by <strong>{s.lead}</strong></p>
-          </div>
-          <Scene slice={i} />
         </div>
       </section>
       <SubNav id={id} />

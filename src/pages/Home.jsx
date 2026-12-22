@@ -1,15 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import Scene from '../components/Scene.jsx'
+import Icon from '../components/Icons.jsx'
 import { Count, Photo } from '../components/Media.jsx'
 import { byId, services } from '../data.js'
-
-const times = [
-  ['morning', 'Morning', 'First light reaches the panels. The cleaning team starts early, before the glass gets hot.'],
-  ['day', 'Midday', 'Panels run the house and fill the station battery while bikes charge.'],
-  ['evening', 'Evening', 'Riders plug in after work as the sun drops.'],
-  ['night', 'Night', 'The station runs on its battery, with the grid as backup.'],
-]
 
 const needs = [
   ['I want solar on my roof', 'install', 'Site survey, written quotation, fitting and testing.'],
@@ -62,52 +55,41 @@ function Doors() {
 }
 
 export default function Home() {
-  const [time, setTime] = useState('day')
-  const note = times.find((t) => t[0] === time)[2]
-
   return (
     <>
-      <section className="hero" data-time={time}>
-        <div className="sun" aria-hidden="true" />
-        <div className="wrap hero-text">
+      <section className="hero-photo">
+        <img src="/photos/install-roof.webp" srcSet="/photos/install-roof-s.webp 640w, /photos/install-roof.webp 1280w" sizes="100vw" alt="" fetchPriority="high" />
+        <div className="wrap hero-copy">
+          <p className="eyebrow">Solar and EV services for Karachi</p>
           <h1>Solar, from your roof to your ride</h1>
           <p className="lede">
             VoltSun installs solar, keeps it clean, charges e-bikes with it and helps
-            EV drivers find their next charge.
+            EV drivers find their next charge. Four services, one team.
           </p>
           <div className="actions">
-            <Link className="btn" to="/book">Book a service</Link>
-            <Link className="btn btn-ghost" to="/plan">Read the business plan</Link>
-          </div>
-        </div>
-        <div className="street" tabIndex="0" role="region" aria-label="Our four services along one street">
-          <div className="street-in">
-            <Scene />
-            <ul className="street-links">
-              {services.map((s) => (
-                <li key={s.id}>
-                  <Link to={s.path}>
-                    <strong>{s.name}</strong>
-                    <span>{s.line}</span>
-                    <em>{s.from}</em>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Link className="btn btn-lg" to="/book">Book a service</Link>
+            <a className="btn btn-lg btn-light" href="#services">Explore services</a>
           </div>
         </div>
       </section>
 
-      <div className="clock">
-        <div className="wrap clock-in">
-          <div className="seg" role="group" aria-label="Time of day in the picture">
-            {times.map(([id, label]) => (
-              <button key={id} aria-pressed={time === id} onClick={() => setTime(id)}>{label}</button>
+      <section className="svc-cards" id="services" aria-label="Our services">
+        <div className="wrap">
+          <ul>
+            {services.map((s) => (
+              <li key={s.id}>
+                <Link to={s.path}>
+                  <span className="svc-icon"><Icon name={s.id} size={24} /></span>
+                  <strong>{s.name}</strong>
+                  <span>{s.line}</span>
+                  <em>{s.from}</em>
+                  <span className="svc-go">Learn more <Icon name="arrow" size={16} /></span>
+                </Link>
+              </li>
             ))}
-          </div>
-          <p aria-live="polite">{note}</p>
+          </ul>
         </div>
-      </div>
+      </section>
 
       <section className="band">
         <div className="wrap">

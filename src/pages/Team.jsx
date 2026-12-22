@@ -1,46 +1,56 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import Icon from '../components/Icons.jsx'
+import '../dash.css'
 import { byId, services } from '../data.js'
 import { getDb, online } from '../db.js'
 
-// Statuses the team can set, by kind of request
+// Statuses the team can set, by kind of request, in the order they happen
 const steps = {
   booking: ['Pending', 'Confirmed', 'Done', 'Cancelled'],
   partner: ['Waiting for review', 'Approved', 'Rejected'],
   report: ['Received', 'Done'],
   contact: ['Received', 'Done'],
 }
+// The normal path shown as a progress line; the last status of each list above is a way out
+const path = { booking: ['Pending', 'Confirmed', 'Done'], partner: ['Waiting for review', 'Approved'], report: ['Received', 'Done'], contact: ['Received', 'Done'] }
 // One-click next steps: [button text, new status, main button?]
 const next = {
-  Pending: [['Confirm', 'Confirmed', true], ['Cancel', 'Cancelled']],
-  Confirmed: [['Mark done', 'Done', true], ['Cancel', 'Cancelled']],
-  'Waiting for review': [['Approve', 'Approved', true], ['Reject', 'Rejected']],
-  Received: [['Mark done', 'Done', true]],
+  Pending: [['Confirm booking', 'Confirmed', true], ['Cancel', 'Cancelled']],
+  Confirmed: [['Mark as done', 'Done', true], ['Cancel', 'Cancelled']],
+  'Waiting for review': [['Approve partner', 'Approved', true], ['Reject', 'Rejected']],
+  Received: [['Mark as done', 'Done', true]],
 }
-const kinds = [['all', 'Everything'], ['booking', 'Bookings'], ['partner', 'Partners'], ['report', 'Reports'], ['contact', 'Messages']]
-const groups = {
-  open: ['Open', ['Pending', 'Waiting for review', 'Received', 'Confirmed']],
-  waiting: ['Waiting for a reply', ['Pending', 'Waiting for review', 'Received']],
-  confirmed: ['Confirmed', ['Confirmed']],
-  finished: ['Done or approved', ['Done', 'Approved']],
-  stopped: ['Cancelled or rejected', ['Cancelled', 'Rejected']],
-  all: ['All statuses', null],
-}
-const waitingSet = groups.waiting[1]
-const tone = { Pending: 'busy', 'Waiting for review': 'busy', Received: 'busy', Confirmed: 'free', Approved: 'free', Done: 'free', Cancelled: 'off', Rejected: 'off' }
-const tabs = [['all', 'All services'], ...services.map((s) => [s.id, s.short]), ['none', 'General']]
+const kindName = { booking: 'Booking', partner: 'Partner application', report: 'Station report', contact: 'Message' }
+const kinds = [['all', 'All kinds'], ['booking', 'Bookings'], ['partner', 'Partner applications'], ['report', 'Station reports'], ['contact', 'Messages']]
+const groups = [
+  ['open', 'Open', ['Pending', 'Waiting for review', 'Received', 'Confirmed']],
+  ['waiting', 'Needs reply', ['Pending', 'Waiting for review', 'Received']],
+  ['confirmed', 'Confirmed', ['Confirmed']],
+  ['finished', 'Done', ['Done', 'Approved']],
+  ['stopped', 'Cancelled', ['Cancelled', 'Rejected']],
+  ['all', 'All', null],
+]
+const groupOf = Object.fromEntries(groups.map((g) => [g[0], g]))
+const waitingSet = groupOf.waiting[2]
+const tone = { Pending: 'busy', 'Waiting for review': 'busy', Received: 'busy', Confirmed: 'info', Approved: 'free', Done: 'free', Cancelled: 'off', Rejected: 'off' }
+const tabs = [['all', 'All services'], ...services.map((s) => [s.id, s.short]), ['none', 'General messages']]
 const svcOf = (r) => r.service ?? 'none'
 
 const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 const ago = (t) => {
   const m = Math.round((Date.now() - new Date(t)) / 60000)
-  if (m < 1) return 'just now'
+  if (m < 1) return 'Just now'
   if (m < 60) return `${m} min ago`
   if (m < 1440) return `${Math.round(m / 60)} h ago`
   return `${Math.round(m / 1440)} d ago`
 }
-const visit = (r) => r.details?.date && new Date(r.details.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const day = (r) => r.details?.date && new Date(r.details.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+const pretty = (p) => (p ? `${p.slice(0, 4)} ${p.slice(4)}` : '')
+const initials = (n = '') => n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 
 // Messages are a title line, then "Label: value" lines, then any free text
+const shownAbove = ['Service', 'Name', 'Mobile', 'Area', 'From', 'Contact person', 'City and area', 'Type', 'Topic']
 const parse = (msg = '') => {
   const [, ...lines] = msg.split('\n')
   const facts = [], text = []
@@ -57,9 +67,6 @@ const waText = (r, status, reply) => {
   const line = { Confirmed: 'It is confirmed.', Done: 'It is complete. Thank you for choosing VoltSun.', Approved: 'Your application is approved.', Rejected: 'We could not approve your application this time.', Cancelled: 'It has been cancelled.' }[status] ?? ''
   return [hi, line, reply].filter(Boolean).join(' ')
 }
-const pretty = (p) => `${p.slice(0, 4)} ${p.slice(4)}`
-// Shown already at the top of each request, so left out of the details box
-const shownAbove = ['Service', 'Name', 'Mobile', 'Area', 'From', 'Contact person', 'City and area', 'Type']
 const wa = (phone, text) => `https://wa.me/92${phone.slice(1)}?text=${encodeURIComponent(text)}`
 
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
@@ -70,6 +77,15 @@ function exportCsv(rows) {
   const a = Object.assign(document.createElement('a'), { href: url, download: `voltsun-requests-${new Date().toISOString().slice(0, 10)}.csv` })
   a.click()
   URL.revokeObjectURL(url)
+}
+
+function Mark() {
+  return (
+    <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="var(--ink)" />
+      <path d="M17.5 6L9 18h6l-1 8 8.5-12h-6z" fill="var(--sun)" />
+    </svg>
+  )
 }
 
 function Login({ onIn }) {
@@ -83,106 +99,41 @@ function Login({ onIn }) {
     const db = await getDb()
     const { data, error } = await db.auth.signInWithPassword({ email: email.trim(), password: pass })
     setBusy(false)
-    if (error) return setErr(/fetch|network/i.test(error.message) ? 'No internet connection, or the server could not be reached.' : 'Wrong email or password.')
+    if (error) return setErr(/fetch|network/i.test(error.message) ? 'No internet connection, or the server could not be reached.' : 'Wrong email or password. Check both and try again.')
     onIn(data.session)
   }
   return (
-    <form className="team-login" onSubmit={go}>
-      <div className="fields">
-        <label className="full"><span>Email</span><input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="full"><span>Password</span><input type="password" required autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+    <div className="auth">
+      <div className="auth-card">
+        <div className="auth-brand"><Mark /><span>VoltSun <b>Team</b></span></div>
+        <h1>Sign in to the dashboard</h1>
+        <p>For VoltSun team members. Use the email and password the project lead gave you.</p>
+        <form onSubmit={go}>
+          <label><span>Email</span><input type="email" required autoComplete="username" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label><span>Password</span><input type="password" required autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+          {err && <p className="form-error" role="alert">{err}</p>}
+          <button className="btn btn-lg" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
+        <p className="auth-note">No account? Ask the project lead. There is no public sign-up.</p>
       </div>
-      {err && <p className="form-error" role="alert">{err}</p>}
-      <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-      <p className="small-note">Team accounts are made by the project lead in Supabase. There is no public sign-up.</p>
-    </form>
+      <Link className="auth-back" to="/">← Back to the website</Link>
+    </div>
   )
 }
 
-function Row({ r, fresh, replies, onSave, onDelete }) {
-  const [status, setStatus] = useState(r.status)
-  const [reply, setReply] = useState(r.reply ?? '')
-  const [note, setNote] = useState(r.team_note ?? '')
-  const [busy, setBusy] = useState('')
-  const [docs, setDocs] = useState(null)
-  const changed = status !== r.status || note !== (r.team_note ?? '') || reply !== (r.reply ?? '')
-  const { facts, text } = useMemo(() => parse(r.message), [r.message])
-  const svc = byId[r.service]
-  const day = visit(r)
-
-  const save = async (to = status) => {
-    setBusy(to)
-    const more = { status: to, team_note: note.trim() || null }
-    if (replies) more.reply = reply.trim() || null
-    await onSave(r.id, more)
-    setBusy('')
-  }
-  const open = async () => {
-    const db = await getDb()
-    const links = await Promise.all(r.files.map(async (p) => {
-      const { data } = await db.storage.from('partner-docs').createSignedUrl(p, 600)
-      return [p.split('/').pop().replace(/^[a-z0-9]+-/, ''), data?.signedUrl]
-    }))
-    setDocs(links)
-  }
-
+function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && onClose()
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [onClose])
   return (
-    <li className={`team-row ${waitingSet.includes(r.status) ? 'is-waiting' : ''}`}>
-      <div className="team-top">
-        <span>
-          <span className="team-tags">
-            <em className={`badge ${tone[r.status] ?? ''}`}>{r.status}</em>
-            <span className="svc-tag" data-svc={r.service ?? 'none'}>{svc?.short ?? 'General'}</span>
-            {fresh && <span className="new-tag">New</span>}
-          </span>
-          <strong>{r.label ?? svc?.name ?? r.kind}</strong>
-          <small>{r.id} · received {ago(r.created_at)} ({when(r.created_at)}){r.handled_by && ` · last change by ${r.handled_by}, ${ago(r.updated_at)}`}</small>
-        </span>
-        {day && <span className="team-when"><small>Requested for</small><b>{day}</b>{r.details.slot && <small>{r.details.slot}</small>}{r.details.time && <small>{r.details.time}</small>}</span>}
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-head"><h2>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button></div>
+        {children}
       </div>
-
-      {(r.name || r.phone) && (
-        <p className="team-who">
-          <span><b>{r.name || 'No name'}</b>{r.area && `, ${r.area}`}</span>
-          {r.phone && <>
-            <a className="btn btn-ghost btn-sm" href={`tel:${r.phone}`}>Call {pretty(r.phone)}</a>
-            <a className="btn btn-ghost btn-sm" href={wa(r.phone, waText(r, status, reply.trim()))} target="_blank" rel="noreferrer">WhatsApp with a ready message</a>
-          </>}
-        </p>
-      )}
-
-      {facts.length > 0 && <dl className="team-facts">{facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-      {text && <p className="team-msg">{text}</p>}
-
-      {r.files?.length > 0 && (
-        docs
-          ? <ul className="team-docs">{docs.map(([n, u]) => <li key={n}>{u ? <a href={u} target="_blank" rel="noreferrer">{n}</a> : `${n} (could not open)`}</li>)}</ul>
-          : <button type="button" className="link" onClick={open}>Open {r.files.length} document{r.files.length > 1 ? 's' : ''}</button>
-      )}
-
-      {next[r.status] && (
-        <div className="team-quick">
-          {next[r.status].filter(([, to]) => steps[r.kind]?.includes(to)).map(([label, to, main]) => (
-            <button key={to} type="button" className={`btn btn-sm ${main ? '' : 'btn-ghost'}`} disabled={!!busy} onClick={() => { setStatus(to); save(to) }}>{busy === to ? 'Saving…' : label}</button>
-          ))}
-        </div>
-      )}
-
-      <details className="team-more" open={!!(r.reply || r.team_note) || undefined}>
-        <summary>Reply, note and status</summary>
-        <div className="team-edit">
-          {replies && <label className="whole"><span>Reply to the customer <small>(they see it in My requests)</small></span>
-            <textarea rows="2" maxLength="1000" value={reply} placeholder="For example: Our team will reach you at 10 am on Saturday." onChange={(e) => setReply(e.target.value)} /></label>}
-          <label className="whole"><span>Team note <small>(only the team sees this)</small></span>
-            <input maxLength="1000" value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <label><span>Status</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>{(steps[r.kind] ?? [r.status]).map((s) => <option key={s}>{s}</option>)}</select>
-          </label>
-          <button type="button" className="btn btn-sm" disabled={!changed || !!busy} onClick={() => save()}>{busy && busy === status ? 'Saving…' : 'Save changes'}</button>
-          <button type="button" className="link danger" disabled={!!busy} onClick={() => onDelete(r)}>Delete</button>
-        </div>
-      </details>
-    </li>
+    </div>
   )
 }
 
@@ -205,17 +156,164 @@ function NewPassword({ onDone }) {
   }
   return (
     <form className="team-pass" onSubmit={go}>
-      <h2>Change your password</h2>
-      <div className="fields">
-        <label><span>New password</span><input type="password" required minLength="8" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} /></label>
-        <label><span>Type it again</span><input type="password" required minLength="8" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} /></label>
-      </div>
+      <p className="muted">Choose a password only you know. At least 8 characters.</p>
+      <label><span>New password</span><input type="password" required minLength="8" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} /></label>
+      <label><span>Type it again</span><input type="password" required minLength="8" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} /></label>
       {msg && <p className={msg.bad ? 'form-error' : 'notice'} role="status">{msg.text}</p>}
-      <div className="actions">
-        <button className="btn btn-sm" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>Close</button>
+      <div className="modal-actions">
+        <button type="button" className="btn btn-ghost" onClick={onDone}>Close</button>
+        <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
       </div>
     </form>
+  )
+}
+
+function Help() {
+  return (
+    <ol className="help-steps">
+      <li><b>Pick a service on the left.</b> You start on the one you look after. The number shows requests that still need a reply.</li>
+      <li><b>Click a request</b> to open it on the right, with the customer, the details and what to do next.</li>
+      <li><b>Use the big button</b> to move it on: Confirm booking, Mark as done, Approve partner. The customer sees the new status straight away in My requests.</li>
+      <li><b>Write a reply to the customer</b> if they need to know something, such as a visit time. The <b>team note</b> is only for the team.</li>
+      <li><b>Call or WhatsApp</b> from the request. The WhatsApp message is already written for you.</li>
+      <li><b>Download</b> saves the list you see as a file for Excel or Google Sheets.</li>
+      <li><b>Delete</b> only tests and spam. Mark real requests Done or Cancelled so the record stays.</li>
+      <li><b>Adding a member:</b> in Supabase open Authentication, Users, Add user and tick Auto Confirm. Then run in the SQL Editor:
+        <code>insert into public.team (email, name, service) values ('their@email.com', 'Name', 'charge');</code></li>
+    </ol>
+  )
+}
+
+function Progress({ r }) {
+  const line = path[r.kind] ?? [r.status]
+  const at = line.indexOf(r.status)
+  const out = at < 0
+  return (
+    <ol className={`progress ${out ? 'is-out' : ''}`}>
+      {line.map((s, i) => <li key={s} className={!out && i <= at ? 'done' : ''}><i>{!out && i < at ? <Icon name="check" size={14} /> : i + 1}</i>{s}</li>)}
+      {out && <li className="stop"><i><Icon name="close" size={14} /></i>{r.status}</li>}
+    </ol>
+  )
+}
+
+function Detail({ r, replies, onSave, onDelete, onClose }) {
+  const [status, setStatus] = useState(r.status)
+  const [reply, setReply] = useState(r.reply ?? '')
+  const [note, setNote] = useState(r.team_note ?? '')
+  const [busy, setBusy] = useState('')
+  const [docs, setDocs] = useState(null)
+  const changed = status !== r.status || note !== (r.team_note ?? '') || reply !== (r.reply ?? '')
+  const { facts, text } = useMemo(() => parse(r.message), [r.message])
+  const svc = byId[r.service]
+
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && !document.querySelector('.modal') && onClose()
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [onClose])
+
+  const save = async (to = status) => {
+    setBusy(to)
+    const more = { status: to, team_note: note.trim() || null }
+    if (replies) more.reply = reply.trim() || null
+    await onSave(r.id, more)
+    setBusy('')
+  }
+  const open = async () => {
+    const db = await getDb()
+    setDocs(await Promise.all(r.files.map(async (p) => {
+      const { data } = await db.storage.from('partner-docs').createSignedUrl(p, 600)
+      return [p.split('/').pop().replace(/^[a-z0-9]+-/, ''), data?.signedUrl]
+    })))
+  }
+
+  return (
+    <>
+      <div className="drawer-back" onClick={onClose} />
+      <aside className="drawer" aria-label={`Request ${r.id}`}>
+        <header className="drawer-head">
+          <div>
+            <div className="tags">
+              <em className={`badge ${tone[r.status] ?? ''}`}>{r.status}</em>
+              <span className="svc-tag" data-svc={r.service ?? 'none'}><Icon name={r.service ?? 'none'} size={14} />{svc?.short ?? 'General'}</span>
+              <span className="kind-tag">{kindName[r.kind]}</span>
+            </div>
+            <h2>{r.label ?? svc?.name ?? r.kind}</h2>
+            <p>{r.id} · received {when(r.created_at)}</p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close request"><Icon name="close" /></button>
+        </header>
+
+        <div className="drawer-body">
+          <Progress r={r} />
+
+          {next[r.status] && (
+            <section className="d-sec">
+              <h3>Next step</h3>
+              <div className="d-actions">
+                {next[r.status].filter(([, to]) => steps[r.kind]?.includes(to)).map(([label, to, main]) => (
+                  <button key={to} type="button" className={`btn ${main ? '' : 'btn-ghost'}`} disabled={!!busy} onClick={() => { setStatus(to); save(to) }}>
+                    {main && <Icon name="check" size={18} />}{busy === to ? 'Saving…' : label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {(r.name || r.phone) && (
+            <section className="d-sec">
+              <h3>Customer</h3>
+              <div className="person">
+                <span className="avatar">{initials(r.name)}</span>
+                <div>
+                  <strong>{r.name || 'No name given'}</strong>
+                  {r.phone && <span>{pretty(r.phone)}</span>}
+                  {r.area && <span><Icon name="pin" size={14} />{r.area}</span>}
+                </div>
+              </div>
+              {r.phone && (
+                <div className="d-actions">
+                  <a className="btn btn-ghost" href={`tel:${r.phone}`}><Icon name="phone" size={18} />Call</a>
+                  <a className="btn btn-ghost" href={wa(r.phone, waText(r, status, reply.trim()))} target="_blank" rel="noreferrer"><Icon name="chat" size={18} />WhatsApp</a>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="d-sec">
+            <h3>Request details</h3>
+            {day(r) && <p className="d-when"><Icon name="calendar" size={18} /><span>Requested for <b>{day(r)}</b>{r.details.slot && `, ${r.details.slot}`}{r.details.time && `, ${r.details.time}`}</span></p>}
+            {facts.length > 0 && <dl className="facts-list">{facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {text && <blockquote className="d-msg">{text}</blockquote>}
+            {r.files?.length > 0 && (
+              docs
+                ? <ul className="d-docs">{docs.map(([n, u]) => <li key={n}><Icon name="doc" size={18} />{u ? <a href={u} target="_blank" rel="noreferrer">{n}</a> : `${n} (could not open)`}</li>)}</ul>
+                : <button type="button" className="btn btn-ghost btn-sm" onClick={open}><Icon name="doc" size={16} />Open {r.files.length} document{r.files.length > 1 ? 's' : ''}</button>
+            )}
+          </section>
+
+          <section className="d-sec">
+            <h3>Reply and notes</h3>
+            <div className="team-edit">
+              {replies && <label><span>Reply to the customer <small>They see this with the status</small></span>
+                <textarea rows="3" maxLength="1000" value={reply} placeholder="For example: Our team will reach you at 10 am on Saturday." onChange={(e) => setReply(e.target.value)} /></label>}
+              <label><span>Team note <small>Only the team sees this</small></span>
+                <input maxLength="1000" value={note} onChange={(e) => setNote(e.target.value)} /></label>
+              <label><span>Status</span>
+                <select value={status} onChange={(e) => setStatus(e.target.value)}>{(steps[r.kind] ?? [r.status]).map((s) => <option key={s}>{s}</option>)}</select>
+              </label>
+            </div>
+          </section>
+
+          <p className="d-meta"><Icon name="clock" size={15} />{r.handled_by ? `Last change by ${r.handled_by}, ${ago(r.updated_at).toLowerCase()}` : 'Not changed by the team yet'}</p>
+        </div>
+
+        <footer className="drawer-foot">
+          <button type="button" className="link danger" disabled={!!busy} onClick={() => onDelete(r)}><Icon name="trash" size={16} />Delete</button>
+          <button type="button" className="btn" disabled={!changed || !!busy} onClick={() => save()}>{busy && busy === status ? 'Saving…' : 'Save changes'}</button>
+        </footer>
+      </aside>
+    </>
   )
 }
 
@@ -227,7 +325,7 @@ export default function Team() {
   const [replies, setReplies] = useState(true)
   const [rows, setRows] = useState([])
   const [err, setErr] = useState('')
-  const [note, setNote] = useState('')
+  const [toast, setToast] = useState('')
   const [tab, setTab] = useState(null)
   const [kind, setKind] = useState('all')
   const [group, setGroup] = useState('open')
@@ -235,15 +333,9 @@ export default function Team() {
   const [sort, setSort] = useState('new')
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(null)
+  const [pick, setPick] = useState(null)
+  const [modal, setModal] = useState('')
   const [seen] = useState(() => Number(localStorage.getItem(SEEN)) || Date.now())
-  const tabBar = useRef(null)
-  const [pw, setPw] = useState(false)
-
-  // On a phone the tabs scroll sideways: keep the chosen one in view
-  useEffect(() => {
-    const on = tabBar.current?.querySelector('[aria-pressed="true"]')
-    if (on) tabBar.current.scrollLeft = on.offsetLeft - 16
-  }, [tab])
 
   useEffect(() => {
     if (!online) return
@@ -297,12 +389,18 @@ export default function Team() {
     return () => { mark(); removeEventListener('pagehide', mark) }
   }, [loaded])
 
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
+
   const saveRow = async (id, more) => {
     const db = await getDb()
     const { data, error } = await db.from('requests').update(more).eq('id', id).select().single()
     if (error) return setErr('Could not save that change. Please try again.')
     setErr('')
-    setNote(`${id} saved: ${data.status}.`)
+    setToast(`Saved. ${id} is now ${data.status}.`)
     setRows((all) => all.map((r) => (r.id === id ? data : r)))
   }
 
@@ -313,128 +411,167 @@ export default function Team() {
     const { data, error } = await db.from('requests').delete().eq('id', r.id).select('id')
     if (error || !data?.length) return setErr('Could not delete it. Run the latest supabase/schema.sql, then try again.')
     setErr('')
+    setPick(null)
     setRows((all) => all.filter((x) => x.id !== r.id))
-    setNote(`${r.id} deleted.`)
+    setToast(`${r.id} deleted.`)
   }
 
   const signOut = async () => {
     const db = await getDb()
     await db.auth.signOut()
-    setRows([]); setMe(null); setTab(null)
+    setRows([]); setMe(null); setTab(null); setPick(null)
   }
 
   const inTab = useMemo(() => rows.filter((r) => !tab || tab === 'all' || svcOf(r) === tab), [rows, tab])
+  const inKind = useMemo(() => inTab.filter((r) => kind === 'all' || r.kind === kind), [inTab, kind])
   const shown = useMemo(() => {
     const words = q.trim().toLowerCase()
-    const list = inTab.filter((r) => (kind === 'all' || r.kind === kind)
-      && (!groups[group][1] || groups[group][1].includes(r.status))
+    const set = groupOf[group][2]
+    const list = inKind.filter((r) => (!set || set.includes(r.status))
       && (!words || [r.id, r.name, r.phone, r.area, r.label, r.message].some((x) => x?.toLowerCase().includes(words))))
     if (sort === 'old') return [...list].reverse()
     if (sort === 'visit') return [...list].sort((a, b) => (a.details?.date ?? '9999').localeCompare(b.details?.date ?? '9999'))
     return list
-  }, [inTab, kind, group, q, sort])
+  }, [inKind, group, q, sort])
+  const current = rows.find((r) => r.id === pick)
 
   if (!online) {
     return (
-      <section className="band"><div className="wrap narrow">
-        <h1>Team</h1>
-        <p className="lede">The database is not connected yet, so there is nothing to manage here.</p>
-      </div></section>
+      <div className="auth"><div className="auth-card">
+        <div className="auth-brand"><Mark /><span>VoltSun <b>Team</b></span></div>
+        <h1>Dashboard not connected</h1>
+        <p>The database is not set up for this copy of the website, so there is nothing to manage here.</p>
+      </div></div>
     )
   }
+  if (session === undefined) return <div className="auth"><p className="muted">Loading…</p></div>
+  if (session === null) return <Login onIn={setSession} />
 
-  const week = Date.now() - 7 * 864e5
   const count = (list, set) => list.filter((r) => set.includes(r.status)).length
-  const stats = [
-    ['Waiting for a reply', count(inTab, waitingSet), 'waiting'],
-    ['Confirmed, to do', count(inTab, ['Confirmed']), 'confirmed'],
-    ['Done or approved', count(inTab, ['Done', 'Approved']), 'finished'],
-    ['New this week', inTab.filter((r) => new Date(r.created_at) > week).length, 'all'],
+  const week = Date.now() - 7 * 864e5
+  const kpis = [
+    ['waiting', 'Need a reply', count(inTab, waitingSet), 'busy', 'inbox'],
+    ['confirmed', 'Confirmed, to do', count(inTab, ['Confirmed']), 'info', 'calendar'],
+    ['finished', 'Done or approved', count(inTab, ['Done', 'Approved']), 'free', 'check'],
+    ['all', 'New this week', inTab.filter((r) => new Date(r.created_at) > week).length, '', 'clock'],
   ]
-  const tabName = tabs.find((t) => t[0] === (tab ?? 'all'))?.[1]
+  const tabName = tab === 'all' || !tab ? 'All requests' : tab === 'none' ? 'General messages' : byId[tab]?.name
+  const who = me?.name || session.user.email
 
   return (
-    <section className="band team-page">
-      <div className={`wrap ${session ? '' : 'narrow'}`}>
-        {session === undefined && <><h1>Team</h1><p>Loading…</p></>}
-        {session === null && <><h1>Team</h1><p className="lede">For VoltSun team members only. Sign in to see and answer requests.</p><Login onIn={setSession} /></>}
-        {session && (
-          <>
-            <div className="team-bar">
-              <div>
-                <h1>Team dashboard</h1>
-                <p>
-                  Signed in as <strong>{me?.name || session.user.email}</strong>
-                  {me?.service && <>, looks after <strong>{byId[me.service]?.name}</strong></>}
-                  {loaded && <>. Updated {loaded.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })}, checks every minute.</>}
-                </p>
-              </div>
-              <div className="actions">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={refresh} disabled={busy}>{busy ? 'Loading…' : 'Refresh'}</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportCsv(shown)} disabled={!shown.length}>Download list</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPw(!pw)} aria-expanded={pw}>Change password</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={signOut}>Sign out</button>
-              </div>
-            </div>
-            {pw && <NewPassword onDone={() => setPw(false)} />}
+    <div className="dash">
+      <aside className="dash-side">
+        <Link to="/" className="dash-brand"><Mark /><span>VoltSun <b>Team</b></span></Link>
+        <div className="dash-user">
+          <span className="avatar">{initials(who)}</span>
+          <div><strong>{who}</strong><span>{me?.service ? `Looks after ${byId[me.service]?.short}` : 'Sees all services'}</span></div>
+        </div>
+        <p className="side-label">Requests</p>
+        <nav className="side-nav" aria-label="Service">
+          {tabs.map(([id, label]) => {
+            const n = count(rows.filter((r) => id === 'all' || svcOf(r) === id), waitingSet)
+            return (
+              <button key={id} type="button" aria-pressed={(tab ?? 'all') === id} onClick={() => { setTab(id); setPick(null) }}>
+                <Icon name={id} size={18} />
+                <span>{label}{me?.service === id && <small>Yours</small>}</span>
+                {n > 0 && <b className="count" title={`${n} need a reply`}>{n}</b>}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="side-foot">
+          <button type="button" onClick={() => setModal('help')}><Icon name="help" size={18} />How it works</button>
+          <button type="button" onClick={() => setModal('pass')}><Icon name="key" size={18} />Change password</button>
+          <button type="button" onClick={signOut}><Icon name="out" size={18} />Sign out</button>
+        </div>
+      </aside>
 
-            {!replies && me && <p className="notice">Your database is on an older version. Run the latest <code>supabase/schema.sql</code> in Supabase to turn on replies to customers, member names and deleting.</p>}
+      <section className="dash-main">
+        <header className="dash-head">
+          <div>
+            <h1>{tabName}</h1>
+            <p>{loaded ? `Updated ${loaded.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })}. New requests appear by themselves every minute.` : 'Loading…'}</p>
+          </div>
+          <div className="dash-head-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={refresh} disabled={busy}><Icon name="refresh" size={16} />{busy ? 'Loading…' : 'Refresh'}</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportCsv(shown)} disabled={!shown.length}><Icon name="download" size={16} />Download</button>
+          </div>
+        </header>
 
-            <div className="team-tabs" role="group" aria-label="Service" ref={tabBar}>
-              {tabs.map(([id, label]) => {
-                const n = count(rows.filter((r) => id === 'all' || svcOf(r) === id), waitingSet)
-                return (
-                  <button key={id} type="button" aria-pressed={(tab ?? 'all') === id} onClick={() => setTab(id)}>
-                    {label}{me?.service === id && <small> (yours)</small>}
-                    {n > 0 && <span className="count" title={`${n} waiting for a reply`}>{n}</span>}
-                  </button>
-                )
-              })}
-            </div>
+        {!replies && me && <p className="notice">Your database is on an older version. Run the latest <code>supabase/schema.sql</code> in Supabase to turn on replies to customers, member names and deleting.</p>}
+        {err && <p className="form-error" role="alert">{err}</p>}
 
-            <div className="team-stats">
-              {stats.map(([label, n, g]) => (
-                <button key={label} type="button" aria-pressed={group === g && kind === 'all'} onClick={() => { setGroup(g); setKind('all') }}>
-                  <b>{n}</b><span>{label}</span>
+        <div className="kpis">
+          {kpis.map(([g, label, n, t, icon]) => (
+            <button key={g} type="button" className={`kpi ${t}`} aria-pressed={group === g} onClick={() => setGroup(g)}>
+              <span className="kpi-icon"><Icon name={icon} size={20} /></span>
+              <b>{n}</b><span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="panel">
+          <div className="toolbar">
+            <div className="pills" role="group" aria-label="Status">
+              {groups.map(([id, label, set]) => (
+                <button key={id} type="button" aria-pressed={group === id} onClick={() => setGroup(id)}>
+                  {label}<span>{set ? count(inKind, set) : inKind.length}</span>
                 </button>
               ))}
             </div>
-
-            <div className="team-filter">
-              <label className="search"><span>Search</span>
-                <input type="search" placeholder="Name, mobile, ID or area" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-              <label><span>Kind</span><select value={kind} onChange={(e) => setKind(e.target.value)}>{kinds.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></label>
-              <label><span>Status</span><select value={group} onChange={(e) => setGroup(e.target.value)}>{Object.entries(groups).map(([id, [l]]) => <option key={id} value={id}>{l}</option>)}</select></label>
-              <label><span>Order</span><select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <div className="tools">
+              <label className="search"><Icon name="search" size={18} /><span className="vh">Search</span>
+                <input type="search" placeholder="Search name, mobile or ID" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+              <label><span className="vh">Kind</span><select value={kind} onChange={(e) => setKind(e.target.value)}>{kinds.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></label>
+              <label><span className="vh">Order</span><select value={sort} onChange={(e) => setSort(e.target.value)}>
                 <option value="new">Newest first</option><option value="old">Oldest first</option><option value="visit">By requested date</option>
               </select></label>
             </div>
+          </div>
 
-            {err && <p className="form-error" role="alert">{err}</p>}
-            {note && !err && <p className="notice" role="status">{note}</p>}
+          {shown.length === 0
+            ? (
+              <div className="empty">
+                <span><Icon name="inbox" size={28} /></span>
+                <strong>{rows.length ? 'Nothing here' : 'No requests yet'}</strong>
+                <p>{rows.length ? 'Nothing matches this service, status and search. Try All in the status bar.' : 'Requests appear here as soon as a customer sends one.'}</p>
+              </div>
+            )
+            : (
+              <table className="req-table">
+                <thead><tr><th>Status</th><th>Customer</th><th>Request</th><th>Requested for</th><th>Received</th></tr></thead>
+                <tbody>
+                  {shown.map((r) => (
+                    <tr key={r.id} className={`${pick === r.id ? 'on' : ''} ${waitingSet.includes(r.status) ? 'is-waiting' : ''}`} onClick={() => setPick(r.id)}>
+                      <td data-label="Status"><em className={`badge ${tone[r.status] ?? ''}`}>{r.status}</em></td>
+                      <td data-label="Customer">
+                        <button type="button" className="row-open" onClick={(e) => { e.stopPropagation(); setPick(r.id) }}>
+                          <span className="avatar sm">{initials(r.name ?? r.kind)}</span>
+                          <span><strong>{r.name || kindName[r.kind]}</strong><small>{[r.area, pretty(r.phone)].filter(Boolean).join(' · ') || 'No contact details'}</small></span>
+                        </button>
+                      </td>
+                      <td data-label="Request">
+                        <span className="req-what">
+                          <span className="svc-dot" data-svc={r.service ?? 'none'}><Icon name={r.service ?? 'none'} size={14} /></span>
+                          <span><b>{r.label ?? kindName[r.kind]}</b><small>{r.id}</small></span>
+                          {new Date(r.created_at) > seen && <span className="new-tag">New</span>}
+                        </span>
+                      </td>
+                      <td data-label="Requested for">{day(r) ?? <span className="muted">Not given</span>}</td>
+                      <td data-label="Received" title={when(r.created_at)}>{ago(r.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          {shown.length > 0 && <p className="table-foot">{shown.length} of {inTab.length} requests in {tabName.toLowerCase()}. Click a request to open it.</p>}
+        </div>
+      </section>
 
-            <p className="team-count">{shown.length} {shown.length === 1 ? 'request' : 'requests'}: {tabName}, {groups[group][0].toLowerCase()}{kind !== 'all' && `, ${kinds.find((k) => k[0] === kind)[1].toLowerCase()}`}</p>
-            {shown.length === 0
-              ? <p className="team-empty">{rows.length ? 'Nothing matches. Try another service, status or search.' : 'No requests yet. They appear here as soon as a customer sends one.'}</p>
-              : <ul className="team-list">{shown.map((r) => <Row key={r.id + r.updated_at} r={r} replies={replies} fresh={new Date(r.created_at) > seen} onSave={saveRow} onDelete={deleteRow} />)}</ul>}
-
-            <details className="team-help">
-              <summary>How the team page works</summary>
-              <ul>
-                <li><b>Your service first.</b> Each member sees the service they look after when they sign in. The tabs show every service, with the number waiting for a reply.</li>
-                <li><b>One-click steps.</b> Confirm, Mark done, Approve and Reject change the status at once. The customer sees it in My requests, or by checking their ID and mobile number.</li>
-                <li><b>Reply to the customer</b> is shown to them with the status. The <b>team note</b> stays private.</li>
-                <li><b>WhatsApp with a ready message</b> opens a chat with the status and your reply already written.</li>
-                <li><b>Download list</b> saves what you see as a file that opens in Excel or Google Sheets.</li>
-                <li><b>Change password</b> at the top: do this after your first sign-in, so only you know it.</li>
-                <li><b>Delete</b> only tests and spam. Mark real requests Done or Cancelled, so the record stays.</li>
-                <li><b>Adding a member:</b> in Supabase, open Authentication, Users, Add user, and tick Auto Confirm. Then run this in the SQL Editor, with install, care, charge or connect as the service:
-                  <code>insert into public.team (email, name, service) values ('their@email.com', 'Name', 'charge');</code></li>
-              </ul>
-            </details>
-          </>
-        )}
-      </div>
-    </section>
+      {current && <Detail key={current.id + current.updated_at} r={current} replies={replies} onSave={saveRow} onDelete={deleteRow} onClose={() => setPick(null)} />}
+      {modal === 'pass' && <Modal title="Change your password" onClose={() => setModal('')}><NewPassword onDone={() => setModal('')} /></Modal>}
+      {modal === 'help' && <Modal title="How the dashboard works" onClose={() => setModal('')}><Help /></Modal>}
+      {toast && <p className="toast" role="status"><Icon name="check" size={18} />{toast}</p>}
+    </div>
   )
 }
