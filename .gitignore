@@ -8,3 +8,6 @@ dist
 # Original reports and slides stay on our own machines
 *.pdf
 *.pptx
+
+# Full setup with real team emails stays on this machine
+supabase/setup-all.sql
