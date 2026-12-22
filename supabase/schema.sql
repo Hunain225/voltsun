@@ -30,6 +30,12 @@ create table if not exists public.team (email text primary key);
 alter table public.requests enable row level security;
 alter table public.team enable row level security;  -- no policies: nobody can read it through the API
 
+-- Table access through the API, set here so it does not depend on project defaults.
+-- Visitors may only add rows; the team (checked by the policies below) may read and update.
+revoke all on public.requests, public.team from anon, authenticated;
+grant insert on public.requests to anon, authenticated;
+grant select, update on public.requests to authenticated;
+
 create or replace function public.is_team() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.team where lower(email) = lower(auth.jwt() ->> 'email'))
