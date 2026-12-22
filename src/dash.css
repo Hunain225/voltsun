@@ -218,3 +218,19 @@
   .dash-head-actions { width: 100%; }
   .dash-head-actions .btn { flex: 1; }
 }
+
+/* Type of request: tabs across the top of the list, each with its count */
+.kind-tabs { display: flex; gap: 1.5rem; padding: 0 1.1rem; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.kind-tabs::-webkit-scrollbar { display: none; }
+.kind-tabs button { flex: none; display: inline-flex; align-items: center; gap: .45rem; padding: .95rem 0 .8rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 580; font-size: .95rem; cursor: pointer; }
+.kind-tabs button:hover { color: var(--ink); }
+.kind-tabs button[aria-pressed='true'] { color: var(--ink); border-bottom-color: var(--blue); }
+.kind-tabs button span { min-width: 22px; padding: .05rem .45rem; border-radius: 99px; background: var(--mist); color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; text-align: center; }
+.kind-tabs button[aria-pressed='true'] span { background: var(--blue-soft); color: var(--blue); }
+
+.dash-user .dash-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; }
+.live-dot { display: inline-flex; align-items: center; gap: .35rem; margin-right: .5rem; padding: .05rem .5rem; border-radius: 99px; background: #e8f6ee; color: #15803d; font-weight: 640; font-size: .8125rem; }
+.live-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; animation: live 1.6s ease-in-out infinite; }
+@keyframes live { 50% { opacity: .3; } }
+.auth-code { display: block; margin: .25rem 0 1rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--mist); font-size: .85rem; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }

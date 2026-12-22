@@ -23,7 +23,9 @@ const next = {
   Received: [['Mark as done', 'Done', true]],
 }
 const kindName = { booking: 'Booking', partner: 'Partner application', report: 'Station report', contact: 'Message' }
-const kinds = [['all', 'All kinds'], ['booking', 'Bookings'], ['partner', 'Partner applications'], ['report', 'Station reports'], ['contact', 'Messages']]
+const kinds = [['all', 'Everything'], ['booking', 'Bookings'], ['partner', 'New partners'], ['report', 'Station reports'], ['contact', 'Questions']]
+// Kinds each service can receive. EV Connect also gets partner applications and station reports.
+const kindsFor = (svc) => (svc === 'connect' ? ['booking', 'partner', 'report', 'contact'] : svc && svc !== 'all' && svc !== 'none' ? ['booking', 'contact'] : null)
 const groups = [
   ['open', 'Open', ['Pending', 'Waiting for review', 'Received', 'Confirmed']],
   ['waiting', 'Needs reply', ['Pending', 'Waiting for review', 'Received']],
@@ -346,6 +348,8 @@ export default function Team() {
   const [pick, setPick] = useState(null)
   const [modal, setModal] = useState('')
   const [seen] = useState(() => Number(localStorage.getItem(SEEN)) || Date.now())
+  const [live, setLive] = useState(false)
+  const [missing, setMissing] = useState(false)
 
   useEffect(() => {
     if (!online) return
@@ -365,7 +369,7 @@ export default function Team() {
       db.rpc('team_me'),
     ])
     setBusy(false)
-    if (error) return setErr('Could not load requests. Check your connection and try again.')
+    if (error) return setErr(`Could not load requests (${error.message}). Check your connection and press Refresh.`)
     let mine = who.data?.[0] ?? null
     if (who.error) {
       // Older database without team_me: check membership the old way and hide replies
@@ -376,13 +380,33 @@ export default function Team() {
     // The database already hides other services from members; this keeps the screen in step
     const all = !mine?.service || mine.admin
     setMe(mine ? { ...mine, all } : null)
-    setErr(mine ? '' : 'You are signed in, but your email is not on the team list yet, so no requests are shown. Ask the project lead to add it.')
+    setErr('')
+    setMissing(!mine)
     setRows(mine ? data.filter((r) => all || r.service === mine.service) : [])
     setLoaded(new Date())
     setTab((t) => (all ? t ?? 'all' : mine?.service ?? 'all'))
   }, [])
 
   useEffect(() => { if (session) refresh() }, [session, refresh])
+
+  // Live updates: the database tells the page about new and changed requests straight away.
+  // It only sends rows this member is allowed to see.
+  useEffect(() => {
+    if (!session) return
+    let ch, t
+    let stop = false
+    getDb().then((db) => {
+      if (stop) return
+      ch = db.channel('requests-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, (p) => {
+          clearTimeout(t)
+          t = setTimeout(refresh, 300)
+          if (p.eventType === 'INSERT') setToast(`New ${(kindName[p.new.kind] ?? 'request').toLowerCase()}: ${p.new.label ?? p.new.id}`)
+        })
+        .subscribe((state) => setLive(state === 'SUBSCRIBED'))
+    })
+    return () => { stop = true; clearTimeout(t); ch?.unsubscribe(); setLive(false) }
+  }, [session, refresh])
 
   // Check for new requests every minute while the page is open
   useEffect(() => {
@@ -431,11 +455,12 @@ export default function Team() {
   const signOut = async () => {
     const db = await getDb()
     await db.auth.signOut()
-    setRows([]); setMe(null); setTab(null); setPick(null)
+    setRows([]); setMe(null); setTab(null); setPick(null); setMissing(false)
   }
 
   const inTab = useMemo(() => rows.filter((r) => !tab || tab === 'all' || svcOf(r) === tab), [rows, tab])
   const inKind = useMemo(() => inTab.filter((r) => kind === 'all' || r.kind === kind), [inTab, kind])
+  const inGroup = useMemo(() => inTab.filter((r) => !groupOf[group][2] || groupOf[group][2].includes(r.status)), [inTab, group])
   const shown = useMemo(() => {
     const words = q.trim().toLowerCase()
     const set = groupOf[group][2]
@@ -446,6 +471,11 @@ export default function Team() {
     return list
   }, [inKind, group, q, sort])
   const current = rows.find((r) => r.id === pick)
+  const waitingAll = rows.filter((r) => waitingSet.includes(r.status)).length
+  useEffect(() => {
+    if (!session) return
+    document.title = `${waitingAll ? `(${waitingAll}) ` : ''}Team | VoltSun`
+  }, [session, waitingAll])
 
   if (!online) {
     return (
@@ -459,6 +489,23 @@ export default function Team() {
   if (session === undefined) return <div className="auth"><p className="muted">Loading…</p></div>
   if (session === null) return <Login onIn={setSession} />
 
+  if (missing) {
+    return (
+      <div className="auth"><div className="auth-card">
+        <div className="auth-brand"><Mark /><span>VoltSun <b>Team</b></span></div>
+        <h1>This login is not on the team list</h1>
+        <p>You are signed in as <strong>{session.user.email}</strong>, but that email is not in the team table, so the database shows you no requests.</p>
+        <p>Ask the project lead to add this exact email in Supabase, in the SQL Editor:</p>
+        <code className="auth-code">{`insert into public.team (email, name, service) values ('${session.user.email}', 'Your name', 'connect');`}</code>
+        <p className="muted">Use install, care, charge or connect for the service. Then press Try again.</p>
+        <div className="actions">
+          <button type="button" className="btn" onClick={refresh}>Try again</button>
+          <button type="button" className="btn btn-ghost" onClick={signOut}>Sign out</button>
+        </div>
+      </div></div>
+    )
+  }
+
   const count = (list, set) => list.filter((r) => set.includes(r.status)).length
   const week = Date.now() - 7 * 864e5
   const kpis = [
@@ -470,6 +517,8 @@ export default function Team() {
   const tabName = tab === 'all' || !tab ? 'All requests' : tab === 'none' ? 'General messages' : byId[tab]?.name
   const who = me?.name || session.user.email
   const myTabs = me?.all ? tabs : tabs.filter(([id]) => id === me?.service)
+  const kindIds = kindsFor(tab) ?? kinds.slice(1).map(([id]) => id)
+  const myKinds = kinds.filter(([id]) => id === 'all' || kindIds.includes(id) || inTab.some((r) => r.kind === id))
 
   return (
     <div className="dash">
@@ -477,7 +526,7 @@ export default function Team() {
         <Link to="/" className="dash-brand"><Mark /><span>VoltSun <b>Team</b></span></Link>
         <div className="dash-user">
           <span className="avatar">{initials(who)}</span>
-          <div><strong>{who}</strong><span>{me?.all ? (me?.service ? `Admin, leads ${byId[me.service]?.short}` : 'Admin, all services') : `${byId[me?.service]?.short ?? ''} team`}</span></div>
+          <div><strong>{who}</strong><span>{me?.all ? (me?.service ? `Admin, leads ${byId[me.service]?.short}` : 'Admin, all services') : `${byId[me?.service]?.short ?? ''} team`}</span><span className="dash-email" title={session.user.email}>{session.user.email}</span></div>
         </div>
         <p className="side-label">Requests</p>
         <nav className="side-nav" aria-label="Service">
@@ -503,7 +552,9 @@ export default function Team() {
         <header className="dash-head">
           <div>
             <h1>{tabName}</h1>
-            <p>{loaded ? `Updated ${loaded.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })}. New requests appear by themselves every minute.` : 'Loading…'}</p>
+            <p>{loaded
+              ? <>{live ? <span className="live-dot">Live</span> : null}{live ? 'New requests appear here the moment they arrive.' : `Updated ${loaded.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })}. New requests appear by themselves every minute.`}{!me?.all && me?.service ? ` You see ${byId[me.service]?.name} only.` : ''}</>
+              : 'Loading…'}</p>
           </div>
           <div className="dash-head-actions">
             <button type="button" className="btn btn-ghost btn-sm" onClick={refresh} disabled={busy}><Icon name="refresh" size={16} />{busy ? 'Loading…' : 'Refresh'}</button>
@@ -524,6 +575,12 @@ export default function Team() {
         </div>
 
         <div className="panel">
+          <div className="kind-tabs" role="group" aria-label="Type of request">
+            {myKinds.map(([id, label]) => {
+              const n = id === 'all' ? inGroup.length : inGroup.filter((r) => r.kind === id).length
+              return <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>{label}<span>{n}</span></button>
+            })}
+          </div>
           <div className="toolbar">
             <div className="pills" role="group" aria-label="Status">
               {groups.map(([id, label, set]) => (
@@ -535,7 +592,6 @@ export default function Team() {
             <div className="tools">
               <label className="search"><Icon name="search" size={18} /><span className="vh">Search</span>
                 <input type="search" placeholder="Search name, mobile or ID" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-              <label><span className="vh">Kind</span><select value={kind} onChange={(e) => setKind(e.target.value)}>{kinds.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></label>
               <label><span className="vh">Order</span><select value={sort} onChange={(e) => setSort(e.target.value)}>
                 <option value="new">Newest first</option><option value="old">Oldest first</option><option value="visit">By requested date</option>
               </select></label>
@@ -570,14 +626,14 @@ export default function Team() {
                           {new Date(r.created_at) > seen && <span className="new-tag">New</span>}
                         </span>
                       </td>
-                      <td data-label="Requested for">{day(r) ?? <span className="muted">Not given</span>}</td>
+                      <td data-label="Requested for">{day(r) ?? <span className="muted">Any day</span>}</td>
                       <td data-label="Received" title={when(r.created_at)}>{ago(r.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-          {shown.length > 0 && <p className="table-foot">{shown.length} of {inTab.length} requests in {tabName.toLowerCase()}. Click a request to open it.</p>}
+          {shown.length > 0 && <p className="table-foot">{shown.length} of {inTab.length} requests in {tabName === 'All requests' ? 'all services' : tabName}. Click a request to open it.</p>}
         </div>
       </section>
 

@@ -125,6 +125,15 @@ drop policy if exists "team can delete requests" on public.requests;
 create policy "team can delete requests" on public.requests
   for delete to authenticated using (public.can_see(service));
 
+-- Live updates on the team page. Realtime still applies the rules above, so each member
+-- is only told about requests they are allowed to see.
+do $ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'requests') then
+    alter publication supabase_realtime add table public.requests;
+  end if;
+end $;
+
 -- The signed-in member's own name, service and role, for the team page
 drop function if exists public.team_me();
 create function public.team_me() returns table (email text, name text, service text, admin boolean)
