@@ -40,7 +40,7 @@ export const services = [
   {
     id: 'connect',
     path: '/connect',
-    pages: [['idea', 'The idea'], ['app', 'The app'], ['partners', 'Join as a partner']],
+    pages: [['idea', 'The idea'], ['app', 'The app'], ['partners', 'EV partners']],
     name: 'EV Connect',
     short: 'Connect',
     venture: 'EV Connect',

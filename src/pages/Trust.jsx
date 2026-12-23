@@ -116,7 +116,7 @@ export function Contact() {
           <ul className="plain">
             <li><Link to="/book">Book a service</Link></li>
             <li><Link to="/requests">See or cancel your requests</Link></li>
-            <li><Link to="/connect/partners">Join EV Connect as a partner</Link></li>
+            <li><Link to="/partners">Join as a partner</Link></li>
             <li><Link to="/faq">Read common questions</Link></li>
           </ul>
         </aside>

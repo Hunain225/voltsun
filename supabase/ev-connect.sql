@@ -20,7 +20,8 @@ alter table public.requests add constraint requests_status_check
 --    nobody has checked their documents and site yet. "Last changed by" stays as it was.
 alter table public.requests disable trigger on_update_request;
 update public.requests set status = 'Pending' where kind = 'partner' and status = 'Waiting for review';
-update public.requests set status = 'Listed' where kind = 'partner' and status = 'Approved';
+update public.requests set status = 'Listed' where kind = 'partner' and status = 'Approved'
+  and details ->> 'partner' in ('station', 'tech', 'technician', 'mobile');
 alter table public.requests enable trigger on_update_request;
 
 -- 3. New partner applications start as Pending
@@ -44,7 +45,8 @@ begin
   return new;
 end $$;
 
--- 4. Listed and verified partners for the public Connect page: business details only,
+-- 4. Listed and verified EV partners for the public Connect page (installers, suppliers and
+--    other partners from the Work with VoltSun page never show here): business details only,
 --    never the phone number, email, contact person or documents.
 drop function if exists public.verified_partners();
 create function public.verified_partners()
@@ -65,7 +67,8 @@ language sql stable security definer set search_path = '' as $$
          case when r.status = 'Verified' then 'verified' else 'listed' end,
          r.updated_at
   from public.requests r
-  where r.kind = 'partner' and r.status in ('Listed', 'Verified', 'Approved') and coalesce(r.details ->> 'biz', '') <> ''
+  where r.kind = 'partner' and r.status in ('Listed', 'Verified') and coalesce(r.details ->> 'biz', '') <> ''
+    and r.details ->> 'partner' in ('station', 'tech', 'technician', 'mobile')
     and r.id not like 'VS-DEMO%'
   order by (r.status = 'Verified') desc, r.updated_at desc
 $$;

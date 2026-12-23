@@ -1,5 +1,8 @@
 import { care, partnerFees, solarSystems, station } from './data.js'
 
+// EV Connect partner applications (not installers, suppliers and others from /partners)
+const evPartner = (r) => r.kind === 'partner' && ['station', 'tech', 'technician', 'mobile'].includes(r.details?.partner)
+
 // Targets for each member's dashboard. A target ("goal") comes from that member's own
 // feasibility study or business plan where it gave a number; where it did not, the goal is
 // empty and the member sets one. Progress is counted from the requests in the dashboard.
@@ -124,17 +127,17 @@ export const metrics = {
     },
     {
       id: 'partners', label: 'Partners on the website', unit: 'count', period: 'total', at: changed,
-      pick: (r) => r.kind === 'partner' && ['Listed', 'Verified', 'Approved'].includes(r.status), goal: null,
+      pick: (r) => evPartner(r) && ['Listed', 'Verified'].includes(r.status), goal: null,
       how: 'Partner applications marked Listed or Verified, running total.',
     },
     {
       id: 'verified', label: 'Verified partners', unit: 'count', period: 'total', at: changed,
-      pick: (r) => r.kind === 'partner' && r.status === 'Verified', goal: null,
+      pick: (r) => evPartner(r) && r.status === 'Verified', goal: null,
       how: 'Partners whose documents and site visit have been checked, running total.',
     },
     {
       id: 'fees', label: 'Onboarding fees after the pilot', unit: 'rs', period: 'month', at: changed,
-      pick: (r) => r.kind === 'partner' && ['Listed', 'Verified', 'Approved'].includes(r.status), amount: () => partnerFees.onboarding, goal: null,
+      pick: (r) => evPartner(r) && ['Listed', 'Verified'].includes(r.status), amount: () => partnerFees.onboarding, goal: null,
       how: `Rs ${partnerFees.onboarding.toLocaleString('en-US')} for each partner listed that month, the proposed fee. Nothing is charged during the pilot.`,
     },
   ],

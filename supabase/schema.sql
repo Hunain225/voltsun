@@ -201,7 +201,7 @@ end $$;
 revoke execute on function public.rate_request(text, text, int, text) from public;
 grant execute on function public.rate_request(text, text, int, text) to anon, authenticated;
 
--- Listed and verified partners for the public Connect page: business details only,
+-- Listed and verified EV partners for the public Connect page: business details only,
 --    never the phone number, email, contact person or documents.
 drop function if exists public.verified_partners();
 create function public.verified_partners()
@@ -222,7 +222,8 @@ language sql stable security definer set search_path = '' as $$
          case when r.status = 'Verified' then 'verified' else 'listed' end,
          r.updated_at
   from public.requests r
-  where r.kind = 'partner' and r.status in ('Listed', 'Verified', 'Approved') and coalesce(r.details ->> 'biz', '') <> ''
+  where r.kind = 'partner' and r.status in ('Listed', 'Verified') and coalesce(r.details ->> 'biz', '') <> ''
+    and r.details ->> 'partner' in ('station', 'tech', 'technician', 'mobile')
     and r.id not like 'VS-DEMO%'
   order by (r.status = 'Verified') desc, r.updated_at desc
 $$;

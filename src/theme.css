@@ -476,3 +476,11 @@ th, td { border-bottom-color: var(--line); }
 .kind-cards.opts-3 { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 720px) { .kind-cards.opts-3 { grid-template-columns: 1fr; } }
 .need-docs ul { list-style: disc; }
+/* Work with VoltSun page */
+.ways li { display: flex; flex-direction: column; }
+.ways p { flex: 1; }
+.way-links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .9rem; font-weight: 600; }
+.tp-cards { grid-template-columns: 1fr 1fr; margin: 0 0 1.2rem; border: 0; padding: 0; }
+.tp-cards label strong { display: block; font-weight: 620; }
+.tp-cards label small { display: block; margin-top: .2rem; color: var(--muted); font-size: .875rem; font-weight: 450; }
+@media (max-width: 720px) { .tp-cards { grid-template-columns: 1fr; } }

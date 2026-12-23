@@ -307,6 +307,7 @@ export default function Partners() {
             {why.map(([icon, h, t]) => <li key={h}><Icon name={icon} size={22} /><h3>{h}</h3><p>{t}</p></li>)}
           </ul>
           <div className="pilot-box"><p><b>We are running a pilot now.</b> Joining is free. Fees will apply later, and only after they are agreed with you in writing.</p></div>
+          <p className="after">This page is for EV businesses. Installers, cleaning crews, suppliers and anyone else can apply on <Link to="/partners">Work with VoltSun</Link>.</p>
           <div className="split after">
             <div>
               <h3>Who can join</h3>

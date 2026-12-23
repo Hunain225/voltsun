@@ -30,24 +30,32 @@ const next = {
 // Partner applications. Waiting for review and Approved are the names used before ev-connect.sql.
 const toList = [['List on the website', 'Listed', true], ['Reject', 'Rejected']]
 const toVerify = [['Mark as verified', 'Verified', true], ['Reject', 'Rejected']]
-const partnerNext = { Pending: toList, 'Waiting for review': toList, Listed: toVerify, Approved: toVerify }
-const nextFor = (r) => (r.kind === 'partner' ? partnerNext[r.status] : next[r.status])
+const partnerNext = { Pending: toList, 'Waiting for review': toList, Listed: toVerify }
+// Partners from the Work with VoltSun page (installers, suppliers, agents...) are simply approved or not
+const evTypes = ['station', 'tech', 'technician', 'mobile']
+const isEv = (r) => r.kind === 'partner' && evTypes.includes(r.details?.partner)
+const general = (r) => r.kind === 'partner' && !isEv(r)
+const generalSteps = ['Pending', 'Approved', 'Rejected']
+const generalNext = { Pending: [['Approve partner', 'Approved', true], ['Reject', 'Rejected']] }
+const stepsFor = (r) => (general(r) ? generalSteps : steps[r.kind])
+const pathFor = (r) => (general(r) ? ['Pending', 'Approved'] : path[r.kind])
+const nextFor = (r) => (general(r) ? generalNext[r.status] : r.kind === 'partner' ? partnerNext[r.status] : next[r.status])
 const starText = (n) => '\u2605'.repeat(n) + '\u2606'.repeat(5 - n)
 const kindName = { booking: 'Booking', partner: 'Partner application', report: 'Station report', contact: 'Message' }
 const kinds = [['all', 'Everything'], ['booking', 'Bookings'], ['partner', 'New partners'], ['report', 'Station reports'], ['contact', 'Questions']]
-// Kinds each service can receive. EV Connect also gets partner applications and station reports.
-const kindsFor = (svc) => (svc === 'connect' ? ['booking', 'partner', 'report', 'contact'] : svc && svc !== 'all' && svc !== 'none' ? ['booking', 'contact'] : null)
+// Kinds each service can receive. Every service gets partner applications; EV Connect also gets station reports.
+const kindsFor = (svc) => (svc === 'connect' ? ['booking', 'partner', 'report', 'contact'] : svc && svc !== 'all' && svc !== 'none' ? ['booking', 'partner', 'contact'] : null)
 const groups = [
-  ['open', 'Open', ['Pending', 'Waiting for review', 'Received', 'Confirmed', 'Listed', 'Approved']],
+  ['open', 'Open', ['Pending', 'Waiting for review', 'Received', 'Confirmed', 'Listed']],
   ['waiting', 'Needs reply', ['Pending', 'Waiting for review', 'Received']],
   ['confirmed', 'Confirmed', ['Confirmed']],
-  ['finished', 'Done', ['Done', 'Verified']],
+  ['finished', 'Done', ['Done', 'Verified', 'Approved']],
   ['stopped', 'Cancelled', ['Cancelled', 'Rejected']],
   ['all', 'All', null],
 ]
 const groupOf = Object.fromEntries(groups.map((g) => [g[0], g]))
 const waitingSet = groupOf.waiting[2]
-const tone = { Pending: 'busy', 'Waiting for review': 'busy', Received: 'busy', Confirmed: 'info', Listed: 'info', Approved: 'info', Verified: 'free', Done: 'free', Cancelled: 'off', Rejected: 'off' }
+const tone = { Pending: 'busy', 'Waiting for review': 'busy', Received: 'busy', Confirmed: 'info', Listed: 'info', Approved: 'free', Verified: 'free', Done: 'free', Cancelled: 'off', Rejected: 'off' }
 const tabs = [['all', 'All services'], ...services.map((s) => [s.id, s.short]), ['none', 'General messages']]
 const svcOf = (r) => r.service ?? 'none'
 
@@ -83,6 +91,7 @@ const waText = (r, status, reply) => {
     Done: 'It is complete. Thank you for choosing VoltSun. You can rate it from 1 to 5 under My requests on our website.',
     Listed: 'Your business is now listed on the EV Connect page. Next we check your documents and visit, so you can be marked verified.',
     Verified: 'Your documents and visit are checked, and your listing on EV Connect is now marked verified.',
+    Approved: 'Your partner application is approved. We will call you to agree the details in writing.',
     Rejected: 'We could not list your business this time.',
     Cancelled: 'It has been cancelled.',
   }[status] ?? ''
@@ -202,7 +211,7 @@ function Help() {
     <ol className="help-steps">
       <li><b>Your requests are on the left.</b> Each member sees the service they look after, plus general messages that belong to no service. The number shows requests that still need a reply.</li>
       <li><b>Click a request</b> to open it on the right, with the customer, the details and what to do next.</li>
-      <li><b>Use the big button</b> to move it on: Confirm booking, Mark as done, or for EV Connect partners List on the website, then Mark as verified once documents and a visit are checked. The customer sees the new status straight away in My requests.</li>
+      <li><b>Use the big button</b> to move it on: Confirm booking, Mark as done, Approve partner, or for EV Connect partners List on the website, then Mark as verified once documents and a visit are checked. The customer sees the new status straight away in My requests.</li>
       <li><b>Write a reply to the customer</b> if they need to know something, such as a visit time. The <b>team note</b> is only for the team.</li>
       <li><b>Call or WhatsApp</b> from the request. The WhatsApp message is already written for you.</li>
       <li><b>Download</b> saves the list you see as a file for Excel or Google Sheets.</li>
@@ -215,7 +224,7 @@ function Help() {
 }
 
 function Progress({ r }) {
-  const line = path[r.kind] ?? [r.status]
+  const line = pathFor(r) ?? [r.status]
   const at = line.indexOf(r.status)
   const out = at < 0
   return (
@@ -315,11 +324,11 @@ function Detail({ r, replies, onSave, onDelete, onClose }) {
 
         <div className="drawer-body">
           <Progress r={r} />
-          {r.kind === 'partner' && (
+          {isEv(r) && (
             <p className="d-hint">
               {r.status === 'Verified'
                 ? <><b>Verified on the Connect page</b> as {r.details?.biz || 'this business'}. Drivers see the Verified mark.</>
-                : r.status === 'Listed' || r.status === 'Approved'
+                : r.status === 'Listed'
                   ? <><b>Listed on the Connect page</b> as {r.details?.biz || 'this business'}, marked “Listed, not yet verified”. Mark it verified after you have checked the documents and visited.</>
                   : <><b>Listing puts {r.details?.biz || 'this partner'} on the Connect page</b>, marked “Listed, not yet verified”.</>}
               {' '}Only business details are shown; the phone number, email and documents stay private. Change the status to Rejected to take it off.
@@ -339,7 +348,7 @@ function Detail({ r, replies, onSave, onDelete, onClose }) {
             <section className="d-sec">
               <h3>Next step</h3>
               <div className="d-actions">
-                {nextFor(r).filter(([, to]) => steps[r.kind]?.includes(to)).map(([label, to, main]) => (
+                {nextFor(r).filter(([, to]) => stepsFor(r)?.includes(to)).map(([label, to, main]) => (
                   <button key={to} type="button" className={`btn ${main ? '' : 'btn-ghost'}`} disabled={!!busy} onClick={() => { setStatus(to); save(to) }}>
                     {main && <Icon name="check" size={18} />}{busy === to ? 'Saving…' : label}
                   </button>
@@ -390,7 +399,7 @@ function Detail({ r, replies, onSave, onDelete, onClose }) {
               <label><span>Team note <small>Only the team sees this</small></span>
                 <input maxLength="1000" value={note} onChange={(e) => setNote(e.target.value)} /></label>
               <label><span>Status</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value)}>{(steps[r.kind]?.includes(r.status) ? steps[r.kind] : [r.status, ...(steps[r.kind] ?? [])]).map((s) => <option key={s}>{s}</option>)}</select>
+                <select value={status} onChange={(e) => setStatus(e.target.value)}>{(stepsFor(r)?.includes(r.status) ? stepsFor(r) : [r.status, ...(stepsFor(r) ?? [])]).map((s) => <option key={s}>{s}</option>)}</select>
               </label>
             </div>
           </section>
