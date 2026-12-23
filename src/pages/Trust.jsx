@@ -126,7 +126,7 @@ export function Contact() {
 }
 
 const faq = [
-  ['Is VoltSun a real company?', 'Not yet. It is a business plan by four students, and this website shows how the company would work. Nothing here is operating today.'],
+  ['Is VoltSun a real company?', 'Not yet. It is a student project by four people, and this website shows how the company would work. Nothing here is operating today.'],
   ['Are the prices final?', 'No. They come from our reports and from published market prices. Each one is marked as an estimate, a proposed price or a sample.'],
   ['Does my booking reach anyone?', online
     ? 'Yes. It goes to the VoltSun student team, who can reply and answer questions. VoltSun is not trading yet, so it cannot carry out paid work. Check or cancel it any time under My requests.'

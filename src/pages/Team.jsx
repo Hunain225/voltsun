@@ -6,6 +6,7 @@ import '../dash.css'
 import { byId, services } from '../data.js'
 import { getDb, online } from '../db.js'
 import { readPin } from '../partners.js'
+import Targets from '../components/Targets.jsx'
 
 // Practice rows from supabase/demo-data.sql
 const isDemo = (r) => r.id.startsWith('VS-DEMO')
@@ -403,6 +404,7 @@ export default function Team() {
   const [seen] = useState(() => Number(localStorage.getItem(SEEN)) || Date.now())
   const [live, setLive] = useState(false)
   const [missing, setMissing] = useState(false)
+  const [page, setPage] = useState('requests')
 
   useEffect(() => {
     if (!online) return
@@ -586,13 +588,19 @@ export default function Team() {
           {myTabs.map(([id, label]) => {
             const n = count(rows.filter((r) => id === 'all' || svcOf(r) === id), waitingSet)
             return (
-              <button key={id} type="button" aria-pressed={(tab ?? 'all') === id} onClick={() => { setTab(id); setPick(null) }}>
+              <button key={id} type="button" aria-pressed={page === 'requests' && (tab ?? 'all') === id} onClick={() => { setTab(id); setPick(null); setPage('requests') }}>
                 <Icon name={id} size={18} />
                 <span>{label}{me?.all && me?.service === id && <small>Yours</small>}</span>
                 {n > 0 && <b className="count" title={`${n} need a reply`}>{n}</b>}
               </button>
             )
           })}
+        </nav>
+        <p className="side-label">Plan</p>
+        <nav className="side-nav" aria-label="Plan">
+          <button type="button" aria-pressed={page === 'targets'} onClick={() => { setPage('targets'); setPick(null) }}>
+            <Icon name="chart" size={18} /><span>{me?.all ? 'Targets' : 'My targets'}</span>
+          </button>
         </nav>
         <div className="side-foot">
           <button type="button" onClick={() => setModal('help')}><Icon name="help" size={18} />How it works</button>
@@ -604,17 +612,20 @@ export default function Team() {
       <section className="dash-main">
         <header className="dash-head">
           <div>
-            <h1>{tabName}</h1>
+            <h1>{page === 'targets' ? (me?.all ? 'Targets and progress' : 'My targets') : tabName}</h1>
             <p>{loaded
               ? <>{live ? <span className="live-dot">Live</span> : null}{live ? 'New requests appear here the moment they arrive.' : `Updated ${loaded.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })}. New requests appear by themselves every minute.`}{!me?.all && me?.service ? ` You see ${byId[me.service]?.name} only.` : ''}</>
               : 'Loading…'}</p>
           </div>
           <div className="dash-head-actions">
             <button type="button" className="btn btn-ghost btn-sm" onClick={refresh} disabled={busy}><Icon name="refresh" size={16} />{busy ? 'Loading…' : 'Refresh'}</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportCsv(shown)} disabled={!shown.length}><Icon name="download" size={16} />Download</button>
+            {page === 'requests' && <button type="button" className="btn btn-ghost btn-sm" onClick={() => exportCsv(shown)} disabled={!shown.length}><Icon name="download" size={16} />Download</button>}
           </div>
         </header>
 
+        {page === 'targets'
+          ? <Targets rows={rows} allowed={me?.all ? ['install', 'care', 'charge', 'connect'] : [me?.service].filter(Boolean)} start={me?.service} who={me?.name || session.user.email} />
+          : <>
         {!replies && me && <p className="notice">Your database is on an older version. Run the latest <code>supabase/schema.sql</code> in Supabase to turn on replies to customers, member names and deleting.</p>}
         {err && <p className="form-error" role="alert">{err}</p>}
 
@@ -689,6 +700,7 @@ export default function Team() {
             )}
           {shown.length > 0 && <p className="table-foot">{shown.length} of {inTab.length} requests in {tabName === 'All requests' ? 'all services' : tabName}. Click a request to open it.</p>}
         </div>
+        </>}
       </section>
 
       {current && <Detail key={current.id + current.updated_at} r={current} replies={replies} onSave={saveRow} onDelete={deleteRow} onClose={() => setPick(null)} />}

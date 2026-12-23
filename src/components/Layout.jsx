@@ -7,7 +7,6 @@ import Logo from './Logo.jsx'
 
 const titles = {
   '/': 'VoltSun: solar, from your roof to your ride',
-  '/plan': 'Business plan | VoltSun',
   '/book': 'Book a service | VoltSun',
   '/requests': 'My requests | VoltSun',
   '/credits': 'Photo credits | VoltSun',
@@ -110,7 +109,6 @@ export default function Layout() {
           <nav id="site-nav" ref={nav} className={open ? 'open' : ''} aria-label="Main" onKeyDown={escape}>
             <NavLink end to="/">Home</NavLink>
             {services.map((s) => <Drop key={s.id} s={s} open={drop === s.id} setOpen={setDrop} />)}
-            <NavLink to="/plan">Business plan</NavLink>
             <span className="nav-end">
               {online && <NavLink className="nav-login" to="/team"><Icon name={member ? 'all' : 'login'} size={18} />{member ? 'Dashboard' : 'Log in'}</NavLink>}
               <Link className="btn btn-sm" to="/book">Book a service</Link>
@@ -139,7 +137,6 @@ export default function Layout() {
             <li className="foot-h">Customers</li>
             <li><Link to="/book">Book a service</Link></li>
             <li><Link to="/requests">My requests</Link></li>
-            <li><Link to="/plan">Business plan</Link></li>
             <li><Link to="/faq">Questions and answers</Link></li>
           </ul>
           <ul>

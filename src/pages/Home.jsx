@@ -99,7 +99,7 @@ export default function Home() {
       <section className="band">
         <div className="wrap">
           <h2>Step inside each service</h2>
-          <p className="intro">Every service has its own idea, feasibility study and business plan.</p>
+          <p className="intro">Every service has its own page, its own booking form and its own team.</p>
           <Doors />
         </div>
       </section>
@@ -166,7 +166,6 @@ export default function Home() {
               The sun here is strong, the air is dusty and the power goes off. That is why
               all four services begin with small pilots nearby before they grow.
             </p>
-            <Link className="btn btn-ghost" to="/plan">See what we launch first</Link>
           </div>
           <Photo n="karachi-road" alt="A busy road in Karachi" />
         </div>
@@ -184,9 +183,7 @@ export default function Home() {
               <li key={n}>
                 <strong>{n}</strong>
                 <span>{byId[id].line}</span>
-                {byId[id].pages.some(([p]) => p === 'plan')
-                  ? <Link to={`${byId[id].path}/plan`}>Read the {byId[id].short} plan</Link>
-                  : <Link to={byId[id].path}>See {byId[id].short}</Link>}
+                <Link to={byId[id].path}>See {byId[id].short}</Link>
               </li>
             ))}
           </ul>

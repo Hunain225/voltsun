@@ -176,7 +176,7 @@ grant execute on function public.can_see_doc(text) to authenticated;
 -- never the phone number, the contact person or documents.
 create or replace function public.verified_partners()
 returns table (id text, partner text, info jsonb, approved_at timestamptz)
-language sql stable security definer set search_path = '' as $
+language sql stable security definer set search_path = '' as $$
   select r.id,
          r.details ->> 'partner',
          jsonb_strip_nulls(jsonb_build_object(
@@ -192,7 +192,7 @@ language sql stable security definer set search_path = '' as $
   where r.kind = 'partner' and r.status = 'Approved' and coalesce(r.details ->> 'biz', '') <> ''
     and r.id not like 'VS-DEMO%'
   order by r.updated_at desc
-$;
+$$;
 revoke execute on function public.verified_partners() from public;
 grant execute on function public.verified_partners() to anon, authenticated;
 
@@ -214,6 +214,33 @@ create policy "team can open partner documents" on storage.objects
 drop policy if exists "team can delete partner documents" on storage.objects;
 create policy "team can delete partner documents" on storage.objects
   for delete to authenticated using (bucket_id = 'partner-docs' and public.can_see_doc(name));
+
+-- 6b. Targets on each member's dashboard: members change only their own service's,
+--     the admin any. Unset targets use the numbers from the plans.
+create table if not exists public.targets (
+  service    text not null check (service in ('install', 'care', 'charge', 'connect')),
+  metric     text not null check (metric ~ '^[a-z_]{2,30}$'),
+  goal       numeric not null check (goal > 0 and goal < 1000000000000),
+  updated_by text check (char_length(updated_by) <= 200),
+  updated_at timestamptz not null default now(),
+  primary key (service, metric)
+);
+alter table public.targets enable row level security;
+revoke all on public.targets from anon, authenticated;
+grant select, insert, update, delete on public.targets to authenticated;
+
+drop policy if exists "team reads targets" on public.targets;
+create policy "team reads targets" on public.targets
+  for select to authenticated using (public.can_see(service));
+drop policy if exists "team adds targets" on public.targets;
+create policy "team adds targets" on public.targets
+  for insert to authenticated with check (public.can_see(service));
+drop policy if exists "team changes targets" on public.targets;
+create policy "team changes targets" on public.targets
+  for update to authenticated using (public.can_see(service)) with check (public.can_see(service));
+drop policy if exists "team removes targets" on public.targets;
+create policy "team removes targets" on public.targets
+  for delete to authenticated using (public.can_see(service));
 
 -- 7. Your team. One line per member: email they log in with, their name, and their service
 --    (install, care, charge or connect; null to see everything first). Create their login first in

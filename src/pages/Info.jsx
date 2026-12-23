@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import Blocks from '../components/Blocks.jsx'
 import { Next, PageHead } from '../components/Bits.jsx'
 import { byId } from '../data.js'
@@ -12,6 +12,8 @@ const content = { install, care, charge, connect }
 
 export default function Info() {
   const { service, page } = useParams()
+  // Feasibility and business plan pages were taken down: send old links to the service
+  if ((page === 'feasibility' || page === 'plan') && content[service]) return <Navigate to={`/${service}`} replace />
   const c = content[service]?.[page]
   if (!c) return <NotFound />
 
@@ -25,7 +27,7 @@ export default function Info() {
       <Blocks blocks={c.blocks} />
       {next
         ? <Next to={`${s.path}/${next[0]}`} label={`Go to ${next[1]}`}>Next in {s.name}</Next>
-        : <Next to={`/${service}/book`} label="Book this service">That is the whole plan. Ready to try it?</Next>}
+        : <Next to={`/${service}/book`} label="Book this service">That is the idea. Ready to try it?</Next>}
     </div>
   )
 }

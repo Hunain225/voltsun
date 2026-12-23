@@ -18,7 +18,7 @@ export const services = [
   {
     id: 'care',
     path: '/care',
-    pages: [['idea', 'The idea'], ['feasibility', 'Feasibility'], ['plan', 'Business plan']],
+    pages: [['idea', 'The idea']],
     name: 'Panel Cleaning & Care',
     short: 'Care',
     venture: 'SolarCare Maintenance',
@@ -29,7 +29,7 @@ export const services = [
   {
     id: 'charge',
     path: '/charge',
-    pages: [['idea', 'The idea'], ['feasibility', 'Feasibility'], ['plan', 'Business plan']],
+    pages: [['idea', 'The idea']],
     name: 'Solar E-Bike Charging',
     short: 'Charge',
     venture: 'Solar E-Bike Station',
@@ -40,7 +40,7 @@ export const services = [
   {
     id: 'connect',
     path: '/connect',
-    pages: [['idea', 'The idea'], ['app', 'The app'], ['partners', 'Join as a partner'], ['feasibility', 'Feasibility'], ['plan', 'Business plan']],
+    pages: [['idea', 'The idea'], ['app', 'The app'], ['partners', 'Join as a partner']],
     name: 'EV Connect',
     short: 'Connect',
     venture: 'EV Connect',

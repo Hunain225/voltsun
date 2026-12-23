@@ -1,6 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import '@fontsource-variable/inter'
 import './styles.css'
 import './pages.css'
@@ -17,7 +17,6 @@ import Info from './pages/Info.jsx'
 import Partners from './pages/Partners.jsx'
 import Team from './pages/Team.jsx'
 import { About, Contact, Faq, Policies } from './pages/Trust.jsx'
-import Plan from './pages/Plan.jsx'
 import Book, { ServiceBook } from './pages/Book.jsx'
 import Requests from './pages/Requests.jsx'
 import Credits from './pages/Credits.jsx'
@@ -41,11 +40,11 @@ createRoot(document.getElementById('root')).render(
           <Route path="faq" element={<Faq />} />
           <Route path="policies" element={<Policies />} />
           <Route path="team" element={<Team />} />
-          <Route path="plan" element={<Plan />} />
+          <Route path="plan" element={<Navigate to="/" replace />} />
           <Route path="book" element={<Book />} />
           <Route path="requests" element={<Requests />} />
           <Route path="credits" element={<Credits />} />
-          {/* /care/idea, /charge/plan and so on, built from src/content */}
+          {/* /care/idea and so on, built from src/content */}
           {['install', 'care', 'charge', 'connect'].map((s) => <Route key={s} path={`${s}/book`} element={<ServiceBook service={s} />} />)}
           <Route path=":service/:page" element={<Info />} />
           <Route path="*" element={<NotFound />} />

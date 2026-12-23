@@ -184,7 +184,7 @@ export default function Partners() {
         </div>
       </section>
 
-      <Next to="/connect/feasibility" label="Go to Feasibility">Next in EV Connect</Next>
+      <Next to="/connect" label="Find a charging station">Back to EV Connect</Next>
     </>
   )
 }

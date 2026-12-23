@@ -2,7 +2,7 @@ import { CostBars, YearChart } from './Charts.jsx'
 import { Steps } from './Bits.jsx'
 import { Count, Photo, useInView } from './Media.jsx'
 
-// The idea, feasibility and plan pages are lists of these blocks.
+// The idea pages are lists of these blocks.
 // See src/content for the words and numbers.
 
 function Table({ head, rows, foot, wide, caption }) {
