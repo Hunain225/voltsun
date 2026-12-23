@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { byId, care, connectors, estimate, rs, sampleStations, services, slots, solarSystems } from '../data.js'
+import { byId, care, chargeSites, connectors, estimate, rs, sampleStations, services, slots, solarSystems } from '../data.js'
 import { cleanPhone, online, send } from '../db.js'
 import { keep, load, newId, put } from '../requests.js'
 import { Steps, SubNav } from '../components/Bits.jsx'
@@ -24,6 +24,8 @@ const asks = {
     ['birds', 'Bird-proofing (keeps pigeons from nesting under panels)', 'select', [['', 'No, cleaning only'], ['1', `Yes, add it (from Rs ${care.birdproof.toLocaleString('en-US')}, once)`]]],
   ],
   bay: [
+    ['spot', 'Station', 'select', chargeSites.map((c) => [c.id, `${c.name}, ${c.city === 'Highway' ? 'on the highway' : c.city}${c.status === 'Pilot' ? ' (pilot)' : ' (planned)'}`])],
+    ['hours', 'How long', 'select', [['1', '1 hour, Rs 150'], ['2', '2 hours, Rs 300'], ['3', '3 hours, Rs 450'], ['4', '4 hours, Rs 600']]],
     ['bike', 'E-bike model (optional)', 'text'],
   ],
   host: [
@@ -100,13 +102,13 @@ const pages = {
   },
   charge: {
     title: 'Charge your e-bike',
-    lede: 'Reserve a bay at the solar charging station in Uthal, or offer your shop as a site for a new station.',
+    lede: 'Reserve a bay at a solar charging station, or offer your shop as a site for a new one. Charging is Rs 150 an hour and you bring your own charger.',
     tab: 'Booking',
     send: 'Send my request',
     steps: [
       ['We confirm', 'The Charge team replies on your mobile to confirm your slot or to talk about your site.'],
-      ['You plug in', 'Charge at a bay that runs on sunlight and a battery.'],
-      ['You pay per charge', 'The planned trial price is Rs 150 per charge.'],
+      ['You plug in your charger', 'Bring your own charger and connector. The bay gives you a socket that runs on sunlight and a battery.'],
+      ['You pay by the hour', 'The trial price is Rs 150 an hour.'],
     ],
   },
   connect: {

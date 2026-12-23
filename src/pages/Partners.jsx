@@ -26,10 +26,28 @@ const kinds = {
 
 const PinPicker = lazy(() => import('../components/LiveMap.jsx').then((m) => ({ default: m.PinPicker })))
 
+const TERMS = 'December 2026 draft'
+// Partner terms, shown before the form. [heading, text]
+const terms = [
+  ['Who can apply', 'Charging station owners, mobile charging providers, and EV technicians or workshops working in Pakistan.'],
+  ['True information', 'Your details and documents must be true and up to date. False information means the application is turned down or the listing is removed.'],
+  ['Checks before you are listed', 'The EV Connect team checks documents, training and safety before approving. We may ask for more papers, and we may say no.'],
+  ['What drivers see', 'Your business name, area, connectors, power, rate, hours and map pin. Your phone number, contact person and documents stay private with the EV Connect team.'],
+  ['Fees', `Proposed: ${rs(partnerFees.onboarding)} once after approval, ${rs(partnerFees.monthly)} a month for the dashboard, and ${partnerFees.commission}% of bookings made through EV Connect. Nothing is charged for applying, and fees are agreed in writing before you pay anything.`],
+  ['Honest prices', 'Show your real rate and charges. Drivers see the price before they confirm, and there are no hidden fees.'],
+  ['Safety', 'Use certified equipment and follow the maker’s and electrical safety rules. Only qualified people do high-voltage work.'],
+  ['Keep your listing right', 'Update your status, hours and rates when they change. Drivers can report wrong details, and a wrong listing may be paused until it is fixed.'],
+  ['Bookings', 'Answer requests quickly and say so at once if you cannot serve one. Repeated no-shows can end the partnership.'],
+  ['Driver details', 'Use a driver’s details only for their booking. Never share or sell them.'],
+  ['Who is responsible', 'You are responsible for the charging, repair or service you provide. EV Connect connects drivers with partners; it does not do the work itself.'],
+  ['Leaving', 'You can leave at any time with a message. We may remove a partner who breaks these terms.'],
+  ['Changes', 'If these terms change, partners are told before the change takes effect.'],
+]
+
 const phone = { pattern: '(\\+92|0)3[0-9]{2}( |-)?[0-9]{7}', title: 'A Pakistani mobile number, like 0300 1234567' }
 const stages = ['Submitted', 'Under review', 'Approved']
 
-function Form({ k, onDone }) {
+function Form({ k, onDone, agreed }) {
   const K = kinds[k]
   const [v, setV] = useState({})
   const [files, setFiles] = useState([])
@@ -61,13 +79,14 @@ function Form({ k, onDone }) {
       if (val) lines.push(`${label.replace(/ \(.*\)/, '')}: ${val}`)
     }
     if (v.lat) lines.push(`Map pin: ${v.lat}, ${v.lng}`)
+    lines.push(`Partner terms: Agreed (${TERMS})`)
     lines.push(`Documents: ${files.length ? files.map((x) => x.name).join(', ') : 'None attached yet'}`)
     const text = lines.join('\n')
     let paths = []
     if (online && files.length) {
       try { paths = await upload(id, files) } catch (x) { setBusy(false); return setErr(x.message) }
     }
-    const row = { id, kind: 'partner', service: 'connect', label: `Partner application: ${K.name}`, name: v.person?.trim(), phone: cleanPhone(v.phone), area: v.city, message: text, files: paths, details: { ...v, partner: k } }
+    const row = { id, kind: 'partner', service: 'connect', label: `Partner application: ${K.name}`, name: v.person?.trim(), phone: cleanPhone(v.phone), area: v.city, message: text, files: paths, details: { ...v, partner: k, terms: TERMS } }
     const sent = await send(row)
     if (!sent.ok && !sent.offline) { setBusy(false); return setErr(sent.error) }
     const saved = keep(row, sent.ok, { status: 'Waiting for review' })
@@ -77,6 +96,8 @@ function Form({ k, onDone }) {
 
   return (
     <form onSubmit={submit}>
+      <fieldset className="plain-set" disabled={!agreed}>
+      {!agreed && <p className="notice">Please read and agree to the partner terms above to fill in this form.</p>}
       <div className="fields">
         <label><span>Business name</span><input required value={v.biz ?? ''} onChange={set('biz')} /></label>
         <label><span>Contact person</span><input required minLength="2" autoComplete="name" value={v.person ?? ''} onChange={set('person')} /></label>
@@ -112,7 +133,8 @@ function Form({ k, onDone }) {
         </label>
       </div>
       {err && <p className="form-error" role="alert">{err}</p>}
-      <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Submit application'}</button>
+      <button className="btn" disabled={busy || !agreed}>{busy ? 'Sending…' : 'Submit application'}</button>
+      </fieldset>
     </form>
   )
 }
@@ -120,6 +142,7 @@ function Form({ k, onDone }) {
 export default function Partners() {
   const [k, setK] = useState('station')
   const [done, setDone] = useState(null)
+  const [agreed, setAgreed] = useState(false)
 
   return (
     <>
@@ -131,7 +154,24 @@ export default function Partners() {
         alt="An electric car charging at a green public charger"
       />
 
-      <section className="band">
+      <section className="band band-mist" id="terms">
+        <div className="wrap narrow">
+          <p className="step-tag">Step 1 of 2</p>
+          <h2>Partner terms and conditions</h2>
+          <p className="intro">Please read these before you apply. {TERMS[0].toUpperCase() + TERMS.slice(1)}.</p>
+          <ol className="terms">
+            {terms.map(([h, t]) => <li key={h}><b>{h}.</b> {t}</li>)}
+          </ol>
+          <label className="agree">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <span>I have read the partner terms and I agree to them.</span>
+          </label>
+          {agreed && <p className="agree-next"><a href="#apply">Continue to the application form</a></p>}
+          <p className="src">A draft for a student project, not legal advice. The final terms will be checked before launch.</p>
+        </div>
+      </section>
+
+      <section className="band" id="apply">
         <div className="wrap book">
           <div>
             {done
@@ -156,13 +196,14 @@ export default function Partners() {
               )
               : (
                 <>
+                  <p className="step-tag">Step 2 of 2</p>
                   <h2>Choose your partner type</h2>
                   <div className="tabs" role="group" aria-label="Partner type">
                     {Object.entries(kinds).map(([id, x]) => (
                       <button key={id} type="button" aria-pressed={k === id} onClick={() => setK(id)}>{x.name}</button>
                     ))}
                   </div>
-                  <Form key={k} k={k} onDone={setDone} />
+                  <Form key={k} k={k} onDone={setDone} agreed={agreed} />
                 </>
               )}
           </div>

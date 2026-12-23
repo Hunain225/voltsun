@@ -232,7 +232,7 @@ export function BaySim() {
             type="button"
             onClick={() => tap(i)}
             className={b === 0 ? 'free-bay' : b === 100 ? 'full-bay' : 'busy-bay'}
-            aria-label={`Bay ${i + 1}: ${b === 0 ? 'free, plug in a bike' : b === 100 ? 'charged, collect Rs 150' : 'charging'}`}
+            aria-label={`Bay ${i + 1}: ${b === 0 ? 'free, plug in a bike' : b === 100 ? 'an hour done, collect Rs 150' : 'charging'}`}
           >
             <svg viewBox="-20 312 92 70" aria-hidden="true">
               <g className="bike">
@@ -250,10 +250,10 @@ export function BaySim() {
         <p>Earned today <strong>{rs(paid * station.price)}</strong></p>
         <p>
           {paid === 0
-            ? 'Tap a bay to plug in a bike, then collect it when it is full.'
+            ? 'Tap a bay to plug in a bike, then collect it when its hour is up.'
             : paid < need
-              ? `${paid} paid ${paid === 1 ? 'charge' : 'charges'}. ${need - paid} more to cover the day’s costs.`
-              : `${paid} paid charges. The station has covered its running costs for the day.`}
+              ? `${paid} paid ${paid === 1 ? 'hour' : 'hours'}. ${need - paid} more to cover the day’s costs.`
+              : `${paid} paid hours. The station has covered its running costs for the day.`}
         </p>
         <div className="meter"><i style={{ width: `${Math.min(100, (paid / need) * 100)}%` }} /></div>
       </div>

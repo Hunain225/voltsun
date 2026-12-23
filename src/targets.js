@@ -19,6 +19,7 @@ function careIncome(r) {
   const base = plan === 'visit' ? care.visit + Math.max(0, n - care.included) * care.extraPanel : care[plan] ?? care.visit
   return base + (r.details?.birds ? care.birdproof : 0)
 }
+const hoursOf = (r) => Math.min(12, Math.max(1, Number(r.details?.hours) || 1))
 const system = (r) => solarSystems.find((s) => s.id === r.details?.size)
 const jobValue = (r) => {
   const s = system(r)
@@ -62,18 +63,18 @@ export const metrics = {
   ],
   charge: [
     {
-      id: 'charges', label: 'Paid charges', unit: 'count', period: 'month', at: doneAt,
-      pick: done(booking('charge', 'bay')), goal: 10 * station.days,
+      id: 'charges', label: 'Charging hours sold', unit: 'count', period: 'month', at: doneAt,
+      pick: done(booking('charge', 'bay')), amount: hoursOf, goal: 10 * station.days,
       mark: { value: 7 * station.days, label: 'Pilot pass (7 a day)' },
-      how: 'E-bike bay bookings marked Done.',
-      source: `Charge plan: 10 paid charges a day over ${station.days} days. The pilot passes at 7 a day.`,
+      how: 'Hours booked on e-bike bay bookings marked Done (1 hour if not given).',
+      source: `Charge plan: 10 paid charges a day over ${station.days} days, counted as one hour each. The pilot passes at 7 a day.`,
     },
     {
-      id: 'income', label: 'Income from charges', unit: 'rs', period: 'month', at: doneAt,
-      pick: done(booking('charge', 'bay')), amount: () => station.price, goal: 10 * station.days * station.price,
+      id: 'income', label: 'Income from charging', unit: 'rs', period: 'month', at: doneAt,
+      pick: done(booking('charge', 'bay')), amount: (r) => hoursOf(r) * station.price, goal: 10 * station.days * station.price,
       mark: { value: station.monthlyCost, label: 'Running costs' },
-      how: `Rs ${station.price} for each Done bay booking.`,
-      source: `Charge plan: Rs ${station.price} a charge. Running costs are about Rs ${station.monthlyCost.toLocaleString('en-US')} a month.`,
+      how: `Rs ${station.price} an hour for each Done bay booking.`,
+      source: `Charge plan: Rs ${station.price} an hour. Running costs are about Rs ${station.monthlyCost.toLocaleString('en-US')} a month.`,
     },
     {
       id: 'owners', label: 'Site owners spoken to', unit: 'count', period: 'total', at: made,

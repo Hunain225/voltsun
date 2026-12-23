@@ -109,6 +109,7 @@ export default function Layout() {
           <nav id="site-nav" ref={nav} className={open ? 'open' : ''} aria-label="Main" onKeyDown={escape}>
             <NavLink end to="/">Home</NavLink>
             {services.map((s) => <Drop key={s.id} s={s} open={drop === s.id} setOpen={setDrop} />)}
+            <NavLink to="/connect/partners">Join as a partner</NavLink>
             <span className="nav-end">
               {online && <NavLink className="nav-login" to="/team"><Icon name={member ? 'all' : 'login'} size={18} />{member ? 'Dashboard' : 'Log in'}</NavLink>}
               <Link className="btn btn-sm" to="/book">Book a service</Link>

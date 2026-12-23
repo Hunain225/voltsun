@@ -34,8 +34,8 @@ export const services = [
     short: 'Charge',
     venture: 'Solar E-Bike Station',
     lead: 'Hassam Ali',
-    line: 'Five public bays that run on sunlight and a battery.',
-    from: 'Rs 150 per charge',
+    line: 'Solar charging bays for e-bikes. Bring your own charger.',
+    from: 'Rs 150 per hour',
   },
   {
     id: 'connect',
@@ -84,7 +84,21 @@ export const turbines = [
 export const care = { visit: 2500, extraPanel: 150, monthly: 2000, quarterly: 6000, birdproof: 8000, included: 10 }
 
 /* Charge */
-export const station = { bays: 5, price: 150, days: 26, monthlyCost: 25000 }
+export const station = { bays: 5, price: 150, days: 26, monthlyCost: 25000 } // price is per hour of charging
+
+/* Charge: where stations could go. Uthal is the pilot; the rest are proposed spots chosen for
+   heavy e-bike traffic and long routes. Positions are approximate until a site owner agrees. */
+export const chargeSites = [
+  { id: '1', lat: 25.8075, lng: 66.6225, name: 'Uthal', area: 'Near LUAWMS, Uthal', city: 'Lasbela', why: 'Students and riders around the university', status: 'Pilot' },
+  { id: '2', lat: 25.0490, lng: 66.8900, name: 'Hub', area: 'RCD Highway, Hub', city: 'Lasbela', why: 'Stop on the Karachi to Uthal road', status: 'Planned' },
+  { id: '3', lat: 24.8605, lng: 67.0300, name: 'Saddar', area: 'Saddar, Karachi', city: 'Karachi', why: 'Busy market for delivery riders', status: 'Planned' },
+  { id: '4', lat: 24.9200, lng: 67.0890, name: 'Gulshan-e-Iqbal', area: 'Gulshan-e-Iqbal, Karachi', city: 'Karachi', why: 'Students and commuters', status: 'Planned' },
+  { id: '5', lat: 24.8300, lng: 67.1250, name: 'Korangi', area: 'Korangi Industrial Area, Karachi', city: 'Karachi', why: 'Factory workers on shift', status: 'Planned' },
+  { id: '6', lat: 24.9790, lng: 67.0600, name: 'North Karachi', area: 'North Karachi', city: 'Karachi', why: 'Dense homes with little charging', status: 'Planned' },
+  { id: '7', lat: 25.1770, lng: 67.7800, name: 'M-9 Motorway', area: 'Nooriabad, M-9 Motorway', city: 'Highway', why: 'Halfway on the long Karachi to Hyderabad drive', status: 'Planned' },
+  { id: '8', lat: 25.3915, lng: 68.3290, name: 'Qasimabad', area: 'Qasimabad, Hyderabad', city: 'Hyderabad', why: 'Students and shoppers', status: 'Planned' },
+  { id: '9', lat: 25.3870, lng: 68.3680, name: 'Hyderabad Saddar', area: 'Saddar, Hyderabad', city: 'Hyderabad', why: 'Old city market', status: 'Planned' },
+]
 
 /* Connect: sample listings that show how the directory works. None of these stations is real. */
 export const sampleStations = [
@@ -128,7 +142,11 @@ export function estimate(service, v) {
     if (!s) return { price: 'After a site survey', note: 'We quote in writing once we have seen the site.' }
     return { price: s.about ? `About ${rs(s.about)}` : `${rs(s.low)} to ${s.high.toLocaleString('en-US')}`, note: 'Market estimate, November 2026. Your quotation may differ.' }
   }
-  if (service === 'charge') return v.type === 'host' ? null : { price: rs(station.price), note: 'Trial price for one charge.' }
+  if (service === 'charge') {
+    if (v.type === 'host') return null
+    const h = Number(v.hours) || 1
+    return { price: rs(station.price * h), note: `${h} ${h === 1 ? 'hour' : 'hours'} at ${rs(station.price)} an hour, the trial price. Bring your own charger and connector.` }
+  }
   // EV Connect
   if (v.type === 'partner') return null
   if (v.type === 'technician') return { price: 'Set by the technician', note: 'You see the visit charge before you confirm.' }

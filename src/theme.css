@@ -397,3 +397,37 @@ th, td { border-bottom-color: var(--line); }
 .pin-field legend { margin-bottom: .2rem; font-weight: 600; }
 .pin-field > p { margin: 0 0 .7rem; color: var(--muted); font-size: .9375rem; }
 .lm-under .btn { width: auto; flex: none; }
+.site-list { display: grid; gap: 1rem; align-content: start; }
+.site-list ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; }
+.site-list li + li { border-top: 1px solid var(--line); }
+.site-list button { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .6rem .9rem; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.site-list button:hover { background: var(--mist); }
+.site-list button[aria-pressed='true'] { background: var(--blue-soft); }
+.site-list button > span:nth-child(2) { flex: 1; display: grid; }
+.site-list small { color: var(--muted); font-size: .875rem; }
+.site-list em { font-style: normal; font-size: .875rem; font-weight: 600; color: var(--muted); }
+.site-list em.is-real { color: #0b6e47; }
+.site-no { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; font-weight: 700; }
+.site-no.is-real { background: #0b6e47; }
+.site-card { padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); }
+.site-card h3 { margin: 0 0 .3rem; }
+.site-card p { margin: 0 0 .6rem; }
+/* Wind turbine in the home banner: blades turn with the wind */
+.turbine .blades { transform-box: view-box; transform-origin: 12px 8px; animation: spin 3.2s linear infinite; }
+.turbine .blades.is-mid { animation-duration: 1.8s; }
+.turbine .blades.is-fast { animation-duration: 1s; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .turbine .blades { animation: none; } }
+.flow-stats { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 520px) { .flow-stats { grid-template-columns: repeat(2, 1fr); } }
+/* Partner terms before the application form */
+.step-tag { margin: 0 0 .3rem; color: var(--blue); font-size: .875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.terms { display: grid; gap: .65rem; margin: 1.2rem 0 1.4rem; padding: 1.3rem 1.4rem 1.3rem 2.6rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.terms li { padding-left: .2rem; line-height: 1.6; }
+.agree { display: flex; align-items: flex-start; gap: .65rem; padding: .9rem 1.1rem; border: 1px solid var(--line-2); border-radius: 12px; background: var(--paper); font-weight: 600; cursor: pointer; }
+.agree input { width: 20px; height: 20px; margin-top: .15rem; accent-color: var(--blue); }
+.agree-next { margin: .8rem 0 0; font-weight: 600; }
+.plain-set { margin: 0; padding: 0; border: 0; min-width: 0; }
+.plain-set:disabled .fields, .plain-set:disabled .pin-field { opacity: .55; }
+.terms { list-style: decimal; }
+.terms li::marker { color: var(--blue); font-weight: 700; }

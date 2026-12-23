@@ -50,13 +50,13 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Who may see a request: admins, and members without a service, see everything;
--- other members see only requests for their own service
+-- other members see their own service's requests and the general messages (no service)
 create or replace function public.can_see(p_service text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.team t
     where lower(t.email) = lower(auth.jwt() ->> 'email')
-      and (t.admin or t.service is null or t.service = p_service)
+      and (t.admin or t.service is null or p_service is null or t.service = p_service)
   )
 $$;
 

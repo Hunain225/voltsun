@@ -363,7 +363,7 @@ export function SolarBay() {
         [
           ['Battery', 'Charging in a metered bay at the station.'],
           ['Power', 'Solar panels fill the station battery, so charging carries on through load-shedding.'],
-          ['Cost', `${rs(station.price)} per charge, the planned trial price.`],
+          ['Cost', `${rs(station.price)} an hour, the trial price. Bring your own charger.`],
         ],
       ]}
     >

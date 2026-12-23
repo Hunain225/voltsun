@@ -187,7 +187,7 @@ function NewPassword({ onDone }) {
 function Help() {
   return (
     <ol className="help-steps">
-      <li><b>Your requests are on the left.</b> Each member sees only the service they look after. Admins see every service and the general messages. The number shows requests that still need a reply.</li>
+      <li><b>Your requests are on the left.</b> Each member sees the service they look after, plus general messages that belong to no service. The number shows requests that still need a reply.</li>
       <li><b>Click a request</b> to open it on the right, with the customer, the details and what to do next.</li>
       <li><b>Use the big button</b> to move it on: Confirm booking, Mark as done, Approve partner. The customer sees the new status straight away in My requests.</li>
       <li><b>Write a reply to the customer</b> if they need to know something, such as a visit time. The <b>team note</b> is only for the team.</li>
@@ -437,7 +437,7 @@ export default function Team() {
     setMe(mine ? { ...mine, all } : null)
     setErr('')
     setMissing(!mine)
-    setRows(mine ? data.filter((r) => all || r.service === mine.service) : [])
+    setRows(mine ? data.filter((r) => all || !r.service || r.service === mine.service) : [])
     setLoaded(new Date())
     setTab((t) => (all ? t ?? 'all' : mine?.service ?? 'all'))
   }, [])
@@ -571,7 +571,7 @@ export default function Team() {
   ]
   const tabName = tab === 'all' || !tab ? 'All requests' : tab === 'none' ? 'General messages' : byId[tab]?.name
   const who = me?.name || session.user.email
-  const myTabs = me?.all ? tabs : tabs.filter(([id]) => id === me?.service)
+  const myTabs = me?.all ? tabs : tabs.filter(([id]) => id === me?.service || id === 'none')
   const kindIds = kindsFor(tab) ?? kinds.slice(1).map(([id]) => id)
   const myKinds = kinds.filter(([id]) => id === 'all' || kindIds.includes(id) || inTab.some((r) => r.kind === id))
 
@@ -614,7 +614,7 @@ export default function Team() {
           <div>
             <h1>{page === 'targets' ? (me?.all ? 'Targets and progress' : 'My targets') : tabName}</h1>
             <p>{loaded
-              ? <>{live ? <span className="live-dot">Live</span> : null}{live ? 'New requests appear here the moment they arrive.' : `Updated ${loaded.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })}. New requests appear by themselves every minute.`}{!me?.all && me?.service ? ` You see ${byId[me.service]?.name} only.` : ''}</>
+              ? <>{live ? <span className="live-dot">Live</span> : null}{live ? 'New requests appear here the moment they arrive.' : `Updated ${loaded.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })}. New requests appear by themselves every minute.`}{!me?.all && me?.service ? ` You see ${byId[me.service]?.name} and general messages.` : ''}</>
               : 'Loading…'}</p>
           </div>
           <div className="dash-head-actions">

@@ -68,7 +68,7 @@ export default function StationMap({ list, picked, onPick, me, onMe }) {
     for (const s of placed) {
       const cls = ['lm-pin', s.real && 'is-real', s.status === 'Busy' && 'is-busy', s.status === 'Offline' && 'is-off', s.id === picked && 'on'].filter(Boolean).join(' ')
       const label = s.real ? tick : s.id
-      const name = s.real ? s.name : `Sample station ${s.id}`
+      const name = s.title ?? (s.real ? s.name : `Sample station ${s.id}`)
       const icon = L.divIcon({ className: 'lm-icon', html: `<span class="${cls}"><b>${label}</b></span>`, iconSize: [38, 46], iconAnchor: [19, 44] })
       L.marker([s.lat, s.lng], { icon, title: `${name}, ${s.area}`, alt: name, riseOnHover: true, zIndexOffset: s.id === picked ? 1000 : 0 })
         .on('click', () => pick.current(s.id))

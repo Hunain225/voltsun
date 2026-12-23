@@ -134,7 +134,7 @@ const faq = [
   ['Where would VoltSun work?', 'Installation, panel care and EV Connect start in Karachi. The first e-bike charging station is planned for Uthal.'],
   ['How often should solar panels be cleaned?', 'It depends on dust, birds and how much your output drops. Panel Care offers single visits and monthly or quarterly plans, and suggests a schedule after the first visit.'],
   ['Does a wind turbine make sense on my roof?', 'Usually not in Karachi. The average wind is around 4.2 m/s, which is low for power. We sell a turbine only after measuring the wind at your site.'],
-  ['What does charging an e-bike cost?', 'The planned trial price is Rs 150 per charge at the solar station.'],
+  ['What does charging an e-bike cost?', 'The trial price is Rs 150 an hour at a solar station. Bring your own charger and connector.'],
   ['Are the EV stations on the map real?', 'No. They are samples that show how the directory will work. Real stations appear only after we verify them.'],
   ['What do EV Connect partners pay?', `A proposed Rs 5,000 to join, Rs 3,000 a month for the dashboard and 8% of bookings made through EV Connect. These may change after we talk to partners.`],
   ['Who works on my roof or my car?', 'Trained staff with safety equipment. Electrical and high-voltage work goes only to qualified people.'],

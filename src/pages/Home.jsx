@@ -8,7 +8,7 @@ import { byId, services } from '../data.js'
 const needs = [
   ['I want solar on my roof', 'install', 'Site survey, written quotation, fitting and testing.'],
   ['My solar gives fewer units than before', 'care', 'Often it is dust. We wash the panels and check the wiring.'],
-  ['My e-bike needs a charge away from home', 'charge', 'Park in a free bay, plug in, pay Rs 150.'],
+  ['My e-bike needs a charge away from home', 'charge', 'Park in a free bay, plug in your charger, pay Rs 150 an hour.'],
   ['My EV is low and no station is close', 'connect', 'Ask for a partner to bring a mobile charge to you.'],
   ['My EV has a fault', 'connect', 'Get matched with a technician trained on EV systems.'],
 ]
@@ -63,11 +63,12 @@ export default function Home() {
         <img src="/photos/care-array.webp" srcSet="/photos/care-array-s.webp 640w, /photos/care-array.webp 1280w" sizes="100vw" alt="" fetchPriority="high" />
         <div className="wrap hero-grid">
         <div className="hero-copy">
-          <p className="eyebrow">Solar and EV services for Karachi</p>
-          <h1>Solar, from your roof to your ride</h1>
+          <p className="eyebrow">Solar, wind and EV services for Karachi</p>
+          <h1>Power for homes and businesses, 24/7</h1>
           <p className="lede">
-            VoltSun installs solar, keeps it clean, charges e-bikes with it and helps
-            EV drivers find their next charge. Four services, one team.
+            Solar by day, wind and batteries by night, so the lights stay on around the
+            clock. VoltSun also keeps panels clean, charges e-bikes and helps EV drivers
+            find their next charge. Four services, one team.
           </p>
           <div className="actions">
             <Link className="btn btn-lg" to="/book">Book a service</Link>
