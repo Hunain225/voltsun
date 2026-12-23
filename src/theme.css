@@ -484,3 +484,4 @@ th, td { border-bottom-color: var(--line); }
 .tp-cards label strong { display: block; font-weight: 620; }
 .tp-cards label small { display: block; margin-top: .2rem; color: var(--muted); font-size: .875rem; font-weight: 450; }
 @media (max-width: 720px) { .tp-cards { grid-template-columns: 1fr; } }
+.band-tight { padding-block: clamp(2rem, 4vw, 3rem); }

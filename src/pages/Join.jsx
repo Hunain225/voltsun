@@ -39,7 +39,7 @@ const terms = [
 const nextSteps = ['The team for that service reviews your application.', 'We call you to talk it through.', 'We meet you, or visit your site or workshop if needed.', 'We agree the work, and any payment, in writing.']
 const phone = { pattern: '(\\+92|0)3[0-9]{2}( |-)?[0-9]{7}', title: 'A Pakistani mobile number, like 0300 1234567' }
 
-function Form({ agreed, onDone }) {
+function Form({ onDone }) {
   const [role, setRole] = useState('provide')
   const [v, setV] = useState({ service: 'install', type: 'agent', services: [] })
   const [files, setFiles] = useState([])
@@ -103,8 +103,7 @@ function Form({ agreed, onDone }) {
 
   return (
     <form onSubmit={submit}>
-      <fieldset className="plain-set" disabled={!agreed}>
-        {!agreed && <p className="notice">Please read and agree to the terms above to fill in this form.</p>}
+      <fieldset className="plain-set">
         <fieldset className="opts kind-cards">
           <legend>How do you want to work with us?</legend>
           {[['provide', 'Provide a service', 'Install, clean, host a station, or work on EVs', 'user'], ['third', 'Third party', 'Refer customers, supply equipment, or a group deal', 'chat']].map(([id, h, line, icon]) => (
@@ -193,8 +192,12 @@ function Form({ agreed, onDone }) {
               <input type="checkbox" required />
               <span>The information I have given is true.</span>
             </label>
+            <label className="must">
+              <input type="checkbox" required />
+              <span>I have read and agree to the <Link to="/partners/terms" target="_blank" rel="noreferrer">partner terms</Link> (opens in a new tab).</span>
+            </label>
             {err && <p className="form-error" role="alert">{err}</p>}
-            <button className="btn" disabled={busy || !agreed}>{busy ? 'Sending…' : 'Send my application'}</button>
+            <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send my application'}</button>
           </>
         )}
       </fieldset>
@@ -203,7 +206,6 @@ function Form({ agreed, onDone }) {
 }
 
 export default function Join() {
-  const [agreed, setAgreed] = useState(false)
   const [done, setDone] = useState(null)
   const finish = (d) => { setDone(d); requestAnimationFrame(() => document.getElementById('apply')?.scrollIntoView()) }
 
@@ -218,14 +220,13 @@ export default function Join() {
         </div>
       </section>
 
-      <section className="band">
+      <section className="band band-tight">
         <div className="wrap">
-          <h2>Three ways to join</h2>
           <ul className="why-cards ways">
             <li>
               <Icon name="home" size={22} />
               <h3>I want a service</h3>
-              <p>Book solar or wind installation, panel cleaning, e-bike charging or EV help. Each service has its own short form.</p>
+              <p>Book installation, panel cleaning, e-bike charging or EV help.</p>
               <div className="way-links">
                 {services.map((s) => <Link key={s.id} to={`${s.path}/book`}>{s.short}</Link>)}
               </div>
@@ -233,49 +234,21 @@ export default function Join() {
             <li>
               <Icon name="user" size={22} />
               <h3>I want to provide a service</h3>
-              <p>Installers, electricians, cleaning crews, shop owners who can host a charging station, and EV stations, technicians and mobile chargers.</p>
-              <div className="way-links"><a href="#apply">Apply below</a><Link to="/connect/partners">EV Connect form</Link></div>
+              <p>Installers, electricians, cleaning crews, and shops that can host a charging station.</p>
+              <div className="way-links"><a href="#apply">Apply below</a><Link to="/connect/partners">EV businesses: EV Connect form</Link></div>
             </li>
             <li>
               <Icon name="chat" size={22} />
               <h3>I want to work as a third party</h3>
-              <p>Refer customers, supply equipment, or bring a company, housing society or school for a group deal.</p>
+              <p>Refer customers, supply equipment, or bring a group deal.</p>
               <div className="way-links"><a href="#apply">Apply below</a></div>
             </li>
           </ul>
-          <div className="split after">
-            <div>
-              <h3>What happens after you apply</h3>
-              <ol className="next-steps">{nextSteps.map((s) => <li key={s}>{s}</li>)}</ol>
-            </div>
-            <div>
-              <h3>Your application status</h3>
-              <dl className="level-list">
-                <div><dt>Pending</dt><dd>We have your application and are reviewing it.</dd></div>
-                <div><dt>Approved</dt><dd>We want to work with you. We call you to agree the details in writing.</dd></div>
-                <div><dt>Rejected</dt><dd>Not this time. We tell you why.</dd></div>
-              </dl>
-            </div>
-          </div>
+          <p className="after"><Link to="/partners/terms">Partner terms, what happens after you apply, and what each status means</Link></p>
         </div>
       </section>
 
-      <section className="band band-mist" id="terms">
-        <div className="wrap narrow">
-          <p className="step-tag">Step 1 of 2</p>
-          <h2>Partner terms</h2>
-          <p className="intro">Please read these before you apply. {TERMS[0].toUpperCase() + TERMS.slice(1)}.</p>
-          <ol className="terms">{terms.map(([h, t]) => <li key={h}><b>{h}.</b> {t}</li>)}</ol>
-          <label className="agree">
-            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            <span>I have read the partner terms and I agree to them.</span>
-          </label>
-          {agreed && <p className="agree-next"><a href="#apply">Continue to the application form</a></p>}
-          <p className="src">A draft for a student project, not legal advice. EV Connect partners also agree to the <Link to="/connect/partners#terms">EV Connect terms</Link>.</p>
-        </div>
-      </section>
-
-      <section className="band" id="apply">
+      <section className="band band-mist" id="apply">
         <div className="wrap book">
           <div>
             {done
@@ -298,9 +271,8 @@ export default function Join() {
               )
               : (
                 <>
-                  <p className="step-tag">Step 2 of 2</p>
                   <h2>Apply as a partner</h2>
-                  <Form agreed={agreed} onDone={finish} />
+                  <Form onDone={finish} />
                 </>
               )}
           </div>
@@ -309,11 +281,37 @@ export default function Join() {
             <p>The team for the service you chose. Ideas for more than one service go to the whole VoltSun team.</p>
             <h3>Money</h3>
             <p>Applying is free. Any payment, fee or commission is agreed in writing before work starts.</p>
-            <h3>Your documents</h3>
-            <p>Used only for your application. Customers never see them.</p>
+            <p><Link to="/partners/terms">Read the partner terms</Link></p>
           </aside>
         </div>
       </section>
     </>
+  )
+}
+
+// /partners/terms: the terms and how an application moves, kept off the form page
+export function JoinTerms() {
+  return (
+    <section className="band">
+      <div className="wrap narrow">
+        <p className="eyebrow"><Link to="/partners">Work with VoltSun</Link></p>
+        <h1>Partner terms</h1>
+        <p className="lede">For everyone who applies on the Work with VoltSun page. {TERMS[0].toUpperCase() + TERMS.slice(1)}.</p>
+        <ol className="terms">{terms.map(([h, t]) => <li key={h}><b>{h}.</b> {t}</li>)}</ol>
+        <p className="src">A draft for a student project, not legal advice. EV businesses also agree to the <Link to="/connect/partners#terms">EV Connect terms</Link>.</p>
+
+        <h2>What happens after you apply</h2>
+        <ol className="next-steps">{nextSteps.map((s) => <li key={s}>{s}</li>)}</ol>
+
+        <h2>Your application status</h2>
+        <dl className="level-list">
+          <div><dt>Pending</dt><dd>We have your application and are reviewing it.</dd></div>
+          <div><dt>Approved</dt><dd>We want to work with you. We call you to agree the details in writing.</dd></div>
+          <div><dt>Rejected</dt><dd>Not this time. We tell you why.</dd></div>
+        </dl>
+        <p className="after">You can follow your application under <Link to="/requests">My requests</Link>.</p>
+        <Link className="btn after" to="/partners#apply">Apply as a partner</Link>
+      </div>
+    </section>
   )
 }

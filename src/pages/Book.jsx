@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { byId, care, chargeSites, connectors, estimate, rs, sampleStations, services, slots, solarSystems } from '../data.js'
+import { byId, care, chargeSites, connectors, estimate, evModels, rs, sampleStations, services, slots, solarSystems } from '../data.js'
 import { cleanPhone, online, send, upload } from '../db.js'
 import { keep, load, newId, put } from '../requests.js'
 import { Steps, SubNav } from '../components/Bits.jsx'
@@ -10,6 +10,8 @@ import { usePartners } from '../partners.js'
 const plugs = [['', 'Not sure'], ...connectors.map((c) => [c, c])]
 const faults = ['Battery or BMS warning', 'Will not charge', 'Motor or controller fault', 'Warning light or error code', 'Other']
 const choose = (list, first) => [['', first], ...list.map((x) => [x, x])]
+// Model boxes suggest known e-bike and EV makers as you type (the datalist is in ServiceBook)
+const models = { list: 'ev-models', autoComplete: 'off', placeholder: 'Start typing, for example Evee' }
 
 // Questions for each form: [key, label, type, options, required, extra input props]
 const asks = {
@@ -26,7 +28,7 @@ const asks = {
   bay: [
     ['spot', 'Station', 'select', chargeSites.map((c) => [c.id, `${c.name}, ${c.city === 'Highway' ? 'on the highway' : c.city}${c.status === 'Pilot' ? ' (pilot)' : ' (planned)'}`])],
     ['hours', 'How long', 'select', [['1', '1 hour, Rs 150'], ['2', '2 hours, Rs 300'], ['3', '3 hours, Rs 450'], ['4', '4 hours, Rs 600']]],
-    ['bike', 'E-bike model (optional)', 'text'],
+    ['bike', 'E-bike model (optional)', 'text', null, false, models],
   ],
   host: [
     ['site', 'Kind of site', 'select', [['shop', 'Shop'], ['market', 'Market or plaza'], ['fuel', 'Fuel station'], ['other', 'Other']]],
@@ -34,7 +36,7 @@ const asks = {
   ],
   station: [
     ['station', 'Station', 'select', [['', 'Any station near me'], ...sampleStations.filter((s) => s.status !== 'Offline').map((s) => [s.id, `Sample station ${s.id}, ${s.area}`])]],
-    ['model', 'Vehicle model', 'text', null, true],
+    ['model', 'Vehicle model', 'text', null, true, models],
     ['plug', 'Connector', 'select', plugs],
     ['date', 'Date', 'date', null, true],
     ['slot', 'Time slot', 'select', choose(slots, 'Choose a slot'), true],
@@ -44,12 +46,12 @@ const asks = {
     ['where', 'Where are you?', 'location', null, true],
     ['when', 'When do you need it?', 'select', [['', 'Choose one'], ['now', 'Now, as soon as possible'], ['today', 'Later today'], ['later', 'Another day (pick the date below)']], true],
     ['battery', 'Battery left (%)', 'number', null, true, { min: 0, max: 100 }],
-    ['model', 'Vehicle model', 'text', null, true],
+    ['model', 'Vehicle model', 'text', null, true, models],
     ['plug', 'Connector', 'select', plugs],
   ],
   technician: [
     ['fault', 'Fault type', 'select', choose(faults, 'Choose one'), true],
-    ['model', 'Vehicle model', 'text', null, true],
+    ['model', 'Vehicle model', 'text', null, true, models],
     ['where', 'Where is the car?', 'location', null, true],
     ['drive', 'Can the car be driven?', 'select', [['', 'Choose one'], ['yes', 'Yes, it drives'], ['no', 'No, it cannot move'], ['unsure', 'Not sure']], true],
     ['plug', 'Connector', 'select', plugs],
@@ -417,6 +419,7 @@ export function ServiceBook({ service }) {
 
           {mode === 'ask' && !old ? <Ask s={s} /> : (
             <form className="book" onSubmit={submit}>
+              <datalist id="ev-models">{evModels.map((m) => <option key={m} value={m} />)}</datalist>
               <div>
                 {kinds[service] && (
                   <fieldset className="opts kind-cards">

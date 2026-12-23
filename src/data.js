@@ -110,6 +110,8 @@ export const sampleStations = [
 ]
 
 export const connectors = ['CCS2', 'Type 2', 'GB/T']
+// Suggested as the customer types a vehicle model (Charge and EV Connect forms). Other models can still be typed.
+export const evModels = ['Evee', 'Crown Electric', 'Pakzon', 'MS Jaguar', 'Metro E-Vehicles', 'Icon E']
 export const slots = ['8 to 10 am', '10 am to 12 pm', '12 to 2 pm', '2 to 4 pm', '4 to 6 pm', '6 to 8 pm', '8 to 10 pm']
 
 /* Sample technicians. Names, charges and checks are placeholders. */
