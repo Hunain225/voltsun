@@ -232,10 +232,46 @@ export default function Connect() {
         </div>
       </section>
 
-      <section className="band band-mist">
+      <section className="band band-mist" id="techs">
+        <div className="wrap">
+          <h2>EV technicians near you</h2>
+          <p className="intro">{techs.length ? 'Partner technicians come first, each marked verified or listed, then sample listings.' : 'Sample listings. Real technicians are added after the EV Connect team reviews them.'}</p>
+          <ul className="techs">
+            {techs.map((t) => (
+              <li key={t.id} className={t.level === 'verified' ? 'is-real' : 'is-listed'}>
+                <Badge p={{ ...t, real: true }} />
+                <h3>{t.name}</h3>
+                <p>{t.cover || t.area}</p>
+                {t.skills.length > 0 && <ul className="tags">{t.skills.map((k) => <li key={k}>{k}</li>)}</ul>}
+                <p className="tech-row"><span>Visit charge</span><b>{t.visit ? rs(t.visit) : 'Shown when you book'}</b></p>
+                <p className="tech-row"><span>EV experience</span><b>{t.years ? `${t.years} ${t.years === 1 ? 'year' : 'years'}` : 'Not given'}</b></p>
+                {t.availability && <p className="tech-row"><span>Available</span><b>{t.availability}</b></p>}
+              </li>
+            ))}
+            {sampleTechs.map((t) => (
+              <li key={t.id}>
+                <p className="sample">Sample</p>
+                <h3>Technician {t.id.slice(1)}</h3>
+                <p>{t.area}</p>
+                <ul className="tags">{t.skills.map((k) => <li key={k}>{k}</li>)}</ul>
+                <p className="tech-row"><span>Visit charge</span><b>{rs(t.visit)}</b></p>
+                <p className="tech-row"><span>Verification</span><b className={t.check === 'Training checked' ? 'free' : 'busy'}>{t.check}</b></p>
+              </li>
+            ))}
+          </ul>
+          <div className="warn" role="note">
+            <strong>High voltage can kill.</strong> Never open the battery pack or touch the
+            orange cables. Only trained technicians should work on them.
+            <p className="rescue">In immediate danger, such as smoke, fire or a crash, move away from the car and call <a href="tel:1122"><b>Rescue 1122</b></a> first.</p>
+          </div>
+          <Link className="btn after" to="/connect/book?type=technician">Describe your fault</Link>
+        </div>
+      </section>
+
+      <section className="band">
         <div className="wrap">
           <h2>What will this charge cost?</h2>
-          <p className="intro">Uses the station picked above. Change the station to compare.</p>
+          <p className="intro">Uses the station you picked on the map. Change the station to compare.</p>
           <ChargeCost st={st} />
         </div>
       </section>
@@ -269,42 +305,6 @@ export default function Connect() {
             <div><dt>Coverage</dt><dd>One pilot area first, announced at launch.</dd></div>
           </dl>
           <p className="src block-note">Help depends on a partner being free near you, so it cannot be promised every time.</p>
-        </div>
-      </section>
-
-      <section className="band">
-        <div className="wrap">
-          <h2>EV technicians near you</h2>
-          <p className="intro">{techs.length ? 'Partner technicians come first, each marked verified or listed, then sample listings.' : 'Sample listings. Real technicians are added after the EV Connect team reviews them.'}</p>
-          <ul className="techs">
-            {techs.map((t) => (
-              <li key={t.id} className={t.level === 'verified' ? 'is-real' : 'is-listed'}>
-                <Badge p={{ ...t, real: true }} />
-                <h3>{t.name}</h3>
-                <p>{t.cover || t.area}</p>
-                {t.skills.length > 0 && <ul className="tags">{t.skills.map((k) => <li key={k}>{k}</li>)}</ul>}
-                <p className="tech-row"><span>Visit charge</span><b>{t.visit ? rs(t.visit) : 'Shown when you book'}</b></p>
-                <p className="tech-row"><span>EV experience</span><b>{t.years ? `${t.years} ${t.years === 1 ? 'year' : 'years'}` : 'Not given'}</b></p>
-                {t.availability && <p className="tech-row"><span>Available</span><b>{t.availability}</b></p>}
-              </li>
-            ))}
-            {sampleTechs.map((t) => (
-              <li key={t.id}>
-                <p className="sample">Sample</p>
-                <h3>Technician {t.id.slice(1)}</h3>
-                <p>{t.area}</p>
-                <ul className="tags">{t.skills.map((k) => <li key={k}>{k}</li>)}</ul>
-                <p className="tech-row"><span>Visit charge</span><b>{rs(t.visit)}</b></p>
-                <p className="tech-row"><span>Verification</span><b className={t.check === 'Training checked' ? 'free' : 'busy'}>{t.check}</b></p>
-              </li>
-            ))}
-          </ul>
-          <div className="warn" role="note">
-            <strong>High voltage can kill.</strong> Never open the battery pack or touch the
-            orange cables. Only trained technicians should work on them.
-            <p className="rescue">In immediate danger, such as smoke, fire or a crash, move away from the car and call <a href="tel:1122"><b>Rescue 1122</b></a> first.</p>
-          </div>
-          <Link className="btn after" to="/connect/book?type=technician">Describe your fault</Link>
         </div>
       </section>
 
