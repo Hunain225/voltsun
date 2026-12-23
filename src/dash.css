@@ -314,3 +314,7 @@
 .tg-src span { display: block; margin-top: .2rem; }
 .tg-foot { margin: 0; color: var(--muted); font-size: .875rem; }
 @media (max-width: 640px) { .tg-grid { grid-template-columns: 1fr; } .tg-plot, .tg-y { height: 140px; } .tg-plot { gap: 6px; } .tg-x { gap: 6px; } }
+
+/* Customer rating on a finished booking */
+.d-rating { margin: 0 0 .5rem; }
+.d-rating b { margin-right: .4rem; color: #c98a00; font-size: 1.1rem; letter-spacing: .1em; }

@@ -123,14 +123,19 @@ export const metrics = {
       how: 'Connect bookings marked Done.',
     },
     {
-      id: 'partners', label: 'Verified partners', unit: 'count', period: 'total', at: changed,
-      pick: (r) => r.kind === 'partner' && r.status === 'Approved', goal: null,
-      how: 'Partner applications marked Approved, running total.',
+      id: 'partners', label: 'Partners on the website', unit: 'count', period: 'total', at: changed,
+      pick: (r) => r.kind === 'partner' && ['Listed', 'Verified', 'Approved'].includes(r.status), goal: null,
+      how: 'Partner applications marked Listed or Verified, running total.',
     },
     {
-      id: 'fees', label: 'Onboarding fees due', unit: 'rs', period: 'month', at: changed,
-      pick: (r) => r.kind === 'partner' && r.status === 'Approved', amount: () => partnerFees.onboarding, goal: null,
-      how: `Rs ${partnerFees.onboarding.toLocaleString('en-US')} for each partner approved that month, the proposed fee.`,
+      id: 'verified', label: 'Verified partners', unit: 'count', period: 'total', at: changed,
+      pick: (r) => r.kind === 'partner' && r.status === 'Verified', goal: null,
+      how: 'Partners whose documents and site visit have been checked, running total.',
+    },
+    {
+      id: 'fees', label: 'Onboarding fees after the pilot', unit: 'rs', period: 'month', at: changed,
+      pick: (r) => r.kind === 'partner' && ['Listed', 'Verified', 'Approved'].includes(r.status), amount: () => partnerFees.onboarding, goal: null,
+      how: `Rs ${partnerFees.onboarding.toLocaleString('en-US')} for each partner listed that month, the proposed fee. Nothing is charged during the pilot.`,
     },
   ],
 }

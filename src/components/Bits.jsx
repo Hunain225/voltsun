@@ -24,7 +24,9 @@ export function SubNav({ id }) {
 
 const heroPhoto = { install: 'install-lift', care: 'care-array', charge: 'charge-carport', connect: 'ev-post' }
 
-export function ServiceHead({ id, title, children }) {
+// actions: optional [[link, text], ...] in place of the usual two buttons. A link that starts
+// with # jumps down the same page.
+export function ServiceHead({ id, title, children, actions, note }) {
   const s = byId[id]
   const ph = heroPhoto[id]
   return (
@@ -36,9 +38,18 @@ export function ServiceHead({ id, title, children }) {
           <h1>{title}</h1>
             <p className="lede">{children}</p>
             <div className="actions">
-              <Link className="btn btn-lg" to={`${s.path}/book`}>{id === 'connect' ? 'Book EV help' : 'Book this service'}</Link>
-              <Link className="btn btn-lg btn-light" to={`${s.path}/${s.pages[0][0]}`}>Read the idea</Link>
+              {actions
+                ? actions.map(([to, text], i) => (to.startsWith('#')
+                  ? <a key={to} className={`btn btn-lg ${i ? 'btn-light' : ''}`} href={to}>{text}</a>
+                  : <Link key={to} className={`btn btn-lg ${i ? 'btn-light' : ''}`} to={to}>{text}</Link>))
+                : (
+                  <>
+                    <Link className="btn btn-lg" to={`${s.path}/book`}>Book this service</Link>
+                    <Link className="btn btn-lg btn-light" to={`${s.path}/${s.pages[0][0]}`}>Read the idea</Link>
+                  </>
+                )}
             </div>
+            {note && <p className="hero-note">{note}</p>}
             <p className="led-by">{s.venture}, led by <strong>{s.lead}</strong></p>
         </div>
       </section>

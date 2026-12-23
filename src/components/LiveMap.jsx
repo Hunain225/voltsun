@@ -66,8 +66,10 @@ export default function StationMap({ list, picked, onPick, me, onMe }) {
     const g = pins.current
     g.clearLayers()
     for (const s of placed) {
-      const cls = ['lm-pin', s.real && 'is-real', s.status === 'Busy' && 'is-busy', s.status === 'Offline' && 'is-off', s.id === picked && 'on'].filter(Boolean).join(' ')
-      const label = s.real ? tick : s.id
+      // A listed partner is on the website but not yet checked, so it gets no tick
+      const listed = s.real && s.level === 'listed'
+      const cls = ['lm-pin', s.real && (listed ? 'is-listed' : 'is-real'), s.status === 'Busy' && 'is-busy', s.status === 'Offline' && 'is-off', s.id === picked && 'on'].filter(Boolean).join(' ')
+      const label = listed ? '&bull;' : s.real ? tick : s.id
       const name = s.title ?? (s.real ? s.name : `Sample station ${s.id}`)
       const icon = L.divIcon({ className: 'lm-icon', html: `<span class="${cls}"><b>${label}</b></span>`, iconSize: [38, 46], iconAnchor: [19, 44] })
       L.marker([s.lat, s.lng], { icon, title: `${name}, ${s.area}`, alt: name, riseOnHover: true, zIndexOffset: s.id === picked ? 1000 : 0 })

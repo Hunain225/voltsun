@@ -10,7 +10,7 @@ create table if not exists public.requests (
   service     text check (service in ('install', 'care', 'charge', 'connect')),
   label       text check (char_length(label) <= 120),
   status      text not null default 'Pending'
-              check (status in ('Pending', 'Confirmed', 'Done', 'Cancelled', 'Waiting for review', 'Approved', 'Rejected', 'Received')),
+              check (status in ('Pending', 'Confirmed', 'Done', 'Cancelled', 'Waiting for review', 'Approved', 'Listed', 'Verified', 'Rejected', 'Received')),
   name        text check (char_length(name) <= 100),
   phone       text check (phone ~ '^03[0-9]{9}$'),
   area        text check (char_length(area) <= 200),
@@ -21,6 +21,18 @@ create table if not exists public.requests (
 );
 -- Added later; these lines also upgrade a database made with an older copy of this file
 alter table public.requests add column if not exists reply text check (char_length(reply) <= 1000);
+-- Older databases: refresh the list of allowed statuses
+do $$
+declare c text;
+begin
+  for c in select conname from pg_constraint
+           where conrelid = 'public.requests'::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%status%'
+  loop
+    execute format('alter table public.requests drop constraint %I', c);
+  end loop;
+end $$;
+alter table public.requests add constraint requests_status_check
+  check (status in ('Pending', 'Confirmed', 'Done', 'Cancelled', 'Waiting for review', 'Approved', 'Listed', 'Verified', 'Rejected', 'Received'));
 alter table public.requests add column if not exists handled_by text;
 create index if not exists requests_created on public.requests (created_at desc);
 create index if not exists requests_phone on public.requests (phone, created_at);
@@ -83,7 +95,7 @@ begin
   new.team_note := null;
   new.reply := null;
   new.handled_by := null;
-  new.status := case new.kind when 'partner' then 'Waiting for review' when 'booking' then 'Pending' else 'Received' end;
+  new.status := case new.kind when 'booking' then 'Pending' when 'partner' then 'Pending' else 'Received' end;
   return new;
 end $$;
 
@@ -127,12 +139,12 @@ create policy "team can delete requests" on public.requests
 
 -- Live updates on the team page. Realtime still applies the rules above, so each member
 -- is only told about requests they are allowed to see.
-do $ begin
+do $$ begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'requests') then
     alter publication supabase_realtime add table public.requests;
   end if;
-end $;
+end $$;
 
 -- The signed-in member's own name, service and role, for the team page
 drop function if exists public.team_me();
@@ -146,9 +158,9 @@ grant execute on function public.team_me() to authenticated;
 -- 5. Customers check or cancel their own request with its ID and their mobile number
 drop function if exists public.request_status(text, text);
 create function public.request_status(p_id text, p_phone text)
-returns table (id text, label text, service text, kind text, status text, reply text, created_at timestamptz, updated_at timestamptz)
+returns table (id text, label text, service text, kind text, status text, reply text, created_at timestamptz, updated_at timestamptz, rating int)
 language sql stable security definer set search_path = '' as $$
-  select r.id, r.label, r.service, r.kind, r.status, r.reply, r.created_at, r.updated_at
+  select r.id, r.label, r.service, r.kind, r.status, r.reply, r.created_at, r.updated_at, (r.details ->> 'rating')::int
   from public.requests r
   where r.id = upper(trim(p_id)) and r.phone is not null and r.phone = p_phone
 $$;
@@ -172,26 +184,47 @@ revoke execute on function public.can_see_doc(text) from public, anon;
 grant execute on function public.can_see(text) to authenticated;
 grant execute on function public.can_see_doc(text) to authenticated;
 
--- Approved EV Connect partners for the public Connect page: business details only,
--- never the phone number, the contact person or documents.
-create or replace function public.verified_partners()
-returns table (id text, partner text, info jsonb, approved_at timestamptz)
+-- A customer rates their own finished booking once, with its ID and mobile number
+create or replace function public.rate_request(p_id text, p_phone text, p_stars int, p_answer text default null) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if p_stars is null or p_stars < 1 or p_stars > 5 then return false; end if;
+  update public.requests
+     set details = details || jsonb_strip_nulls(jsonb_build_object(
+           'rating', p_stars, 'feedback', left(nullif(trim(p_answer), ''), 300), 'rated_at', now()))
+   where id = upper(trim(p_id)) and phone is not null and phone = p_phone
+     and kind = 'booking' and status = 'Done' and not (details ? 'rating');
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke execute on function public.rate_request(text, text, int, text) from public;
+grant execute on function public.rate_request(text, text, int, text) to anon, authenticated;
+
+-- Listed and verified partners for the public Connect page: business details only,
+--    never the phone number, email, contact person or documents.
+drop function if exists public.verified_partners();
+create function public.verified_partners()
+returns table (id text, partner text, info jsonb, level text, approved_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select r.id,
          r.details ->> 'partner',
          jsonb_strip_nulls(jsonb_build_object(
            'biz', r.details -> 'biz', 'city', r.details -> 'city', 'site', r.details -> 'site',
            'plugs', r.details -> 'plugs', 'kw', r.details -> 'kw', 'rate', r.details -> 'rate',
-           'hours', r.details -> 'hours', 'units', r.details -> 'units', 'cover', r.details -> 'cover',
-           'fee', r.details -> 'fee', 'skills', r.details -> 'skills', 'years', r.details -> 'years',
-           'training', r.details -> 'training', 'visit', r.details -> 'visit', 'lat', r.details -> 'lat', 'lng', r.details -> 'lng',
-           'neeca', (coalesce(r.details ->> 'neeca', '') <> '')
+           'hours', r.details -> 'hours', 'chargers', r.details -> 'chargers', 'units', r.details -> 'units',
+           'capacity', r.details -> 'capacity', 'cover', r.details -> 'cover', 'fee', r.details -> 'fee',
+           'skills', r.details -> 'skills', 'years', r.details -> 'years', 'training', r.details -> 'training',
+           'tools', r.details -> 'tools', 'availability', r.details -> 'availability', 'visit', r.details -> 'visit',
+           'lat', r.details -> 'lat', 'lng', r.details -> 'lng',
+           'neeca', (coalesce(r.details ->> 'neeca', '') <> '' and r.details ->> 'neeca' not in ('none', 'applied'))
          )),
+         case when r.status = 'Verified' then 'verified' else 'listed' end,
          r.updated_at
   from public.requests r
-  where r.kind = 'partner' and r.status = 'Approved' and coalesce(r.details ->> 'biz', '') <> ''
+  where r.kind = 'partner' and r.status in ('Listed', 'Verified', 'Approved') and coalesce(r.details ->> 'biz', '') <> ''
     and r.id not like 'VS-DEMO%'
-  order by r.updated_at desc
+  order by (r.status = 'Verified') desc, r.updated_at desc
 $$;
 revoke execute on function public.verified_partners() from public;
 grant execute on function public.verified_partners() to anon, authenticated;

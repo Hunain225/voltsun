@@ -68,6 +68,18 @@ export async function statusOf(id, phone) {
   }
 }
 
+// Rates a finished booking once. Returns { ok: true }, { ok: false } when it cannot be rated, or { error }.
+export async function rateOnline(id, phone, stars, answer) {
+  try {
+    const db = await getDb()
+    const { data, error } = await db.rpc('rate_request', { p_id: id, p_phone: cleanPhone(phone), p_stars: stars, p_answer: answer || null })
+    if (error) return { error: friendly(error) }
+    return { ok: data === true }
+  } catch (e) {
+    return { error: friendly(e) }
+  }
+}
+
 export async function cancelOnline(id, phone) {
   try {
     const db = await getDb()

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getDb, online } from './db.js'
 
-// EV Connect partners the team has approved in the dashboard. The database shares only
+// EV Connect partners the team has listed or verified in the dashboard. The database shares only
 // business details (see verified_partners in supabase/schema.sql), never phone numbers.
+// level: 'listed' = shown on the website, 'verified' = documents and a visit checked.
 
 const num = (x) => {
   const n = Number(String(x ?? '').replace(/[^0-9.]/g, ''))
@@ -26,7 +27,7 @@ export function readPin(text) {
 
 const list = (x) => (Array.isArray(x) ? x.filter(Boolean) : x ? String(x).split(/,\s*/).filter(Boolean) : [])
 
-function shape({ id, partner, info = {}, approved_at: since }) {
+function shape({ id, partner, info = {}, level, approved_at: since }) {
   return {
     id,
     type: partner === 'tech' || partner === 'technician' ? 'tech' : partner,
@@ -37,15 +38,21 @@ function shape({ id, partner, info = {}, approved_at: since }) {
     kw: num(info.kw),
     rate: num(info.rate),
     hours: info.hours || '',
+    chargers: num(info.chargers),
     units: num(info.units),
+    capacity: info.capacity || '',
     cover: info.cover || '',
     fee: num(info.fee),
     skills: list(info.skills),
     years: num(info.years),
     training: info.training || '',
+    tools: info.tools || '',
+    availability: info.availability || '',
     visit: num(info.visit),
     neeca: Boolean(info.neeca),
     ...spot(info.lat, info.lng),
+    // Before supabase/ev-connect.sql runs, every approved partner counts as listed
+    level: level === 'verified' ? 'verified' : 'listed',
     since,
   }
 }
@@ -89,6 +96,9 @@ export const asStation = (p) => ({
   rate: p.rate,
   hours: p.hours || 'Ask the station',
   neeca: p.neeca,
+  chargers: p.chargers,
+  level: p.level,
+  since: p.since,
   lat: p.lat,
   lng: p.lng,
 })

@@ -7,29 +7,7 @@
 
 begin;
 
--- Approved partners for the public Connect page, now skipping demo rows
-create or replace function public.verified_partners()
-returns table (id text, partner text, info jsonb, approved_at timestamptz)
-language sql stable security definer set search_path = '' as $$
-  select r.id,
-         r.details ->> 'partner',
-         jsonb_strip_nulls(jsonb_build_object(
-           'biz', r.details -> 'biz', 'city', r.details -> 'city', 'site', r.details -> 'site',
-           'plugs', r.details -> 'plugs', 'kw', r.details -> 'kw', 'rate', r.details -> 'rate',
-           'hours', r.details -> 'hours', 'units', r.details -> 'units', 'cover', r.details -> 'cover',
-           'fee', r.details -> 'fee', 'skills', r.details -> 'skills', 'years', r.details -> 'years',
-           'training', r.details -> 'training', 'visit', r.details -> 'visit',
-           'lat', r.details -> 'lat', 'lng', r.details -> 'lng',
-           'neeca', (coalesce(r.details ->> 'neeca', '') <> '')
-         )),
-         r.updated_at
-  from public.requests r
-  where r.kind = 'partner' and r.status = 'Approved' and coalesce(r.details ->> 'biz', '') <> ''
-    and r.id not like 'VS-DEMO%'
-  order by r.updated_at desc
-$$;
-revoke execute on function public.verified_partners() from public;
-grant execute on function public.verified_partners() to anon, authenticated;
+-- Demo partners never reach the public Connect page: verified_partners in schema.sql skips VS-DEMO rows.
 
 -- The new-request trigger resets status, times and notes and limits floods, so it is paused
 -- for this one insert and switched back on straight after.
@@ -791,7 +769,7 @@ Fault type: Warning light or error code
 Vehicle model: Plug-in hybrid
 Describe the problem: Error code on the screen after the last rain.
 Estimate: Set by the technician', 'DEMO data for practice, not a real customer. Remove with supabase/demo-remove.sql.', null, null),
-  ('VS-DEMOP01', now() - interval '6 hours', now() - interval '6 hours', 'partner', 'connect', 'Partner application: Charging station owner', 'Waiting for review', 'Kashif Nawaz', '03000000169', 'Tariq Road, Karachi', '{"partner":"station","biz":"Green Plug Point","person":"Kashif Nawaz","city":"Tariq Road, Karachi","site":"Plot 12, Tariq Road","plugs":["CCS2","Type 2"],"kw":"60","rate":"95","hours":"8 am to 11 pm"}'::jsonb, 'EV Connect partner application VS-DEMOP01
+  ('VS-DEMOP01', now() - interval '6 hours', now() - interval '6 hours', 'partner', 'connect', 'Partner application: Charging station owner', 'Pending', 'Kashif Nawaz', '03000000169', 'Tariq Road, Karachi', '{"partner":"station","biz":"Green Plug Point","person":"Kashif Nawaz","city":"Tariq Road, Karachi","site":"Plot 12, Tariq Road","plugs":["CCS2","Type 2"],"kw":"60","rate":"95","hours":"8 am to 11 pm"}'::jsonb, 'EV Connect partner application VS-DEMOP01
 Type: Charging station owner
 Business: Green Plug Point
 Contact person: Kashif Nawaz
@@ -803,7 +781,7 @@ Charger power: 60
 Rate per kWh: 95
 Opening hours: 8 am to 11 pm
 Documents: None attached yet', 'DEMO data for practice, not a real customer. Remove with supabase/demo-remove.sql.', null, null),
-  ('VS-DEMOP02', now() - interval '20 hours', now() - interval '20 hours', 'partner', 'connect', 'Partner application: Mobile charging provider', 'Waiting for review', 'Saad Ullah', '03000000170', 'Karachi', '{"partner":"mobile","biz":"Rescue Charge Karachi","person":"Saad Ullah","city":"Karachi","units":"2","plugs":["CCS2"],"cover":"Clifton, DHA and Saddar","fee":"3500"}'::jsonb, 'EV Connect partner application VS-DEMOP02
+  ('VS-DEMOP02', now() - interval '20 hours', now() - interval '20 hours', 'partner', 'connect', 'Partner application: Mobile charging provider', 'Pending', 'Saad Ullah', '03000000170', 'Karachi', '{"partner":"mobile","biz":"Rescue Charge Karachi","person":"Saad Ullah","city":"Karachi","units":"2","plugs":["CCS2"],"cover":"Clifton, DHA and Saddar","fee":"3500"}'::jsonb, 'EV Connect partner application VS-DEMOP02
 Type: Mobile charging provider
 Business: Rescue Charge Karachi
 Contact person: Saad Ullah
@@ -814,7 +792,7 @@ Connectors: CCS2
 Areas you cover: Clifton, DHA and Saddar
 Your service charge: 3500
 Documents: None attached yet', 'DEMO data for practice, not a real customer. Remove with supabase/demo-remove.sql.', null, null),
-  ('VS-DEMOP03', now() - interval '30 hours', now() - interval '30 hours', 'partner', 'connect', 'Partner application: Technician or workshop', 'Waiting for review', 'Arif Hussain', '03000000171', 'Korangi, Karachi', '{"partner":"tech","biz":"Arif EV Workshop","person":"Arif Hussain","city":"Korangi, Karachi","skills":["Diagnostics","Motor and controller"],"years":"3","training":"Two-week EV course, 2025","cover":"Korangi and Landhi","visit":"2000"}'::jsonb, 'EV Connect partner application VS-DEMOP03
+  ('VS-DEMOP03', now() - interval '30 hours', now() - interval '30 hours', 'partner', 'connect', 'Partner application: Technician or workshop', 'Pending', 'Arif Hussain', '03000000171', 'Korangi, Karachi', '{"partner":"tech","biz":"Arif EV Workshop","person":"Arif Hussain","city":"Korangi, Karachi","skills":["Diagnostics","Motor and controller"],"years":"3","training":"Two-week EV course, 2025","cover":"Korangi and Landhi","visit":"2000"}'::jsonb, 'EV Connect partner application VS-DEMOP03
 Type: Technician or workshop
 Business: Arif EV Workshop
 Contact person: Arif Hussain
@@ -838,7 +816,7 @@ Charger power: 120
 Rate per kWh: 110
 Opening hours: Open 24 hours
 Documents: None attached yet', 'DEMO data for practice, not a real customer. Remove with supabase/demo-remove.sql. | Certificates missing.', 'We could not verify the charger certificates. Please apply again with the papers.', 'Ubaid'),
-  ('VS-DEMOP05', now() - interval '3 hours', now() - interval '3 hours', 'partner', 'connect', 'Partner application: Technician or workshop', 'Waiting for review', 'Faraz Ahmed', '03000000173', 'Gulshan-e-Iqbal, Karachi', '{"partner":"tech","biz":"Faraz Auto Electric","person":"Faraz Ahmed","city":"Gulshan-e-Iqbal, Karachi","skills":["Battery and BMS","Charging systems"],"years":"5","training":"Diploma in electrical engineering","cover":"Gulshan and Jauhar","visit":"2500"}'::jsonb, 'EV Connect partner application VS-DEMOP05
+  ('VS-DEMOP05', now() - interval '3 hours', now() - interval '3 hours', 'partner', 'connect', 'Partner application: Technician or workshop', 'Pending', 'Faraz Ahmed', '03000000173', 'Gulshan-e-Iqbal, Karachi', '{"partner":"tech","biz":"Faraz Auto Electric","person":"Faraz Ahmed","city":"Gulshan-e-Iqbal, Karachi","skills":["Battery and BMS","Charging systems"],"years":"5","training":"Diploma in electrical engineering","cover":"Gulshan and Jauhar","visit":"2500"}'::jsonb, 'EV Connect partner application VS-DEMOP05
 Type: Technician or workshop
 Business: Faraz Auto Electric
 Contact person: Faraz Ahmed

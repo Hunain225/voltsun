@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { byId, care, chargeSites, connectors, estimate, rs, sampleStations, services, slots, solarSystems } from '../data.js'
-import { cleanPhone, online, send } from '../db.js'
+import { cleanPhone, online, send, upload } from '../db.js'
 import { keep, load, newId, put } from '../requests.js'
 import { Steps, SubNav } from '../components/Bits.jsx'
 import Icon from '../components/Icons.jsx'
@@ -42,6 +42,7 @@ const asks = {
   ],
   mobile: [
     ['where', 'Where are you?', 'location', null, true],
+    ['when', 'When do you need it?', 'select', [['', 'Choose one'], ['now', 'Now, as soon as possible'], ['today', 'Later today'], ['later', 'Another day (pick the date below)']], true],
     ['battery', 'Battery left (%)', 'number', null, true, { min: 0, max: 100 }],
     ['model', 'Vehicle model', 'text', null, true],
     ['plug', 'Connector', 'select', plugs],
@@ -49,6 +50,9 @@ const asks = {
   technician: [
     ['fault', 'Fault type', 'select', choose(faults, 'Choose one'), true],
     ['model', 'Vehicle model', 'text', null, true],
+    ['where', 'Where is the car?', 'location', null, true],
+    ['drive', 'Can the car be driven?', 'select', [['', 'Choose one'], ['yes', 'Yes, it drives'], ['no', 'No, it cannot move'], ['unsure', 'Not sure']], true],
+    ['plug', 'Connector', 'select', plugs],
     ['problem', 'Describe the problem', 'textarea', null, true],
   ],
   partner: [],
@@ -201,8 +205,13 @@ const notes = {
       </ul>
     </div>
   ),
-  mobile: <div className="policy"><h3>Stay safe while you wait</h3><p>If you are on a busy road, move somewhere safe if you can and turn on your hazard lights. Help depends on a partner being free near you.</p></div>,
-  technician: <div className="warn"><strong>High voltage can kill.</strong> Do not open the battery pack or touch the orange cables yourself.</div>,
+  mobile: <div className="policy"><h3>Stay safe while you wait</h3><p>If you are on a busy road, move somewhere safe if you can and turn on your hazard lights. Help depends on a partner being free near you. After a crash or if anyone is hurt, call <a href="tel:1122">Rescue 1122</a> first.</p></div>,
+  technician: (
+    <div className="warn">
+      <strong>High voltage can kill.</strong> Do not open the battery pack or touch the orange cables yourself.
+      <p className="rescue">Smoke, fire, a burning smell or a crash? Move away from the car and call <a href="tel:1122"><b>Rescue 1122</b></a> first.</p>
+    </div>
+  ),
   host: <div className="policy"><h3>Hosting a station</h3><p>The Charge team will visit your site to check space, sunlight and safety before anything is agreed.</p></div>,
 }
 
@@ -291,7 +300,15 @@ export function ServiceBook({ service }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
   const [copied, setCopied] = useState('')
+  const [photos, setPhotos] = useState([])
+  const [photoErr, setPhotoErr] = useState('')
   const setK = (k) => (val) => setV({ ...v, [k]: val })
+  const pickPhotos = (e) => {
+    const list = [...e.target.files]
+    const big = list.find((x) => x.size > 5 * 1024 * 1024)
+    setPhotoErr(list.length > 3 ? 'Please choose up to 3 photos.' : big ? `${big.name} is larger than 5 MB.` : '')
+    setPhotos(list.length > 3 || big ? [] : list)
+  }
   const set = (k) => (e) => setK(k)(e.target.value)
   // Stations approved by the EV Connect team can be booked by name
   const realStations = usePartners(service === 'connect').filter((p) => p.type === 'station')
@@ -310,11 +327,18 @@ export function ServiceBook({ service }) {
     e.preventDefault()
     if (busy) return
     setBusy(true)
-    const text = buildText(id, service, v, fields, quote)
+    // Fault photos go up first, into a folder named after this request
+    let files = []
+    if (kind === 'technician' && photos.length && online) {
+      try { files = await upload(id, photos) } catch (x) { setBusy(false); return setPhotoErr(x.message) }
+    }
+    const photoLine = kind === 'technician' ? `\nPhotos: ${photos.length ? `${photos.length} attached` : 'None yet. The customer may send them on WhatsApp.'}` : ''
+    const text = buildText(id, service, v, fields, quote) + photoLine
     const row = {
       id, kind: 'booking', service,
       label: kind ? `${s.short}: ${kindLabel}` : s.name,
       name: v.name.trim(), phone: cleanPhone(v.phone), area: v.area.trim(), message: text,
+      ...(files.length ? { files } : {}),
       details: {
         ...(kind ? { type: kind } : {}),
         ...Object.fromEntries(fields.map(([k, , t, o]) => [k, v[k] ?? (t === 'select' ? o[0][0] : '')]).filter(([, x]) => x !== '')),
@@ -358,7 +382,7 @@ export function ServiceBook({ service }) {
             <p className="lede">
               Booking ID <strong>{id}</strong>, status <strong>Pending</strong>.{' '}
               {res?.ok
-                ? <>It has gone to the {s.short} team, who will reply on {cleanPhone(v.phone)}. VoltSun is a student project and is not trading yet, so the team can answer questions but cannot carry out paid work.</>
+                ? <>{service === 'connect' ? <>Request received. The EV Connect team will contact you on {cleanPhone(v.phone)} within 24 hours.</> : <>It has gone to the {s.short} team, who will reply on {cleanPhone(v.phone)}.</>} VoltSun is a student project and is not trading yet, so the team can answer questions but cannot carry out paid work.</>
                 : res?.offline
                   ? <>VoltSun has no live booking desk yet, so nothing has been sent. Share this with the {s.short} team on WhatsApp, or copy it.</>
                   : <>We could not send it: {res?.error} You can try again from My requests, or share it on WhatsApp.</>}
@@ -412,6 +436,14 @@ export function ServiceBook({ service }) {
                     <h2 className="form-h">{kindLabel || page.form}</h2>
                     <div className="fields">
                       {fields.map((f) => <Field key={kind + f[0]} f={f} value={v[f[0]]} onChange={setK(f[0])} />)}
+                      {kind === 'technician' && (
+                        <label className="full">
+                          <span>Photos of the fault or warning light (optional)</span>
+                          <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={pickPhotos} />
+                          <small>Up to 3 photos of 5 MB each. {online ? 'Only the EV Connect team can open them.' : 'Photos stay on your device for now.'} You can also send them on WhatsApp after you send this request.</small>
+                          {photoErr && <span className="form-error" role="alert">{photoErr}</span>}
+                        </label>
+                      )}
                     </div>
                   </>
                 )}
@@ -448,6 +480,7 @@ export function ServiceBook({ service }) {
                     {quote ? <><p className="big">{quote.price}</p><p>{quote.note}</p></> : <p>We will talk through the details with you, so there is no price here.</p>}
                   </div>
                   {notes[kind]}
+                  {service === 'connect' && <p className="privacy-line">Your phone number and location go only to the partner who handles this request.</p>}
                   <button className="btn" disabled={busy}>{busy ? 'Sending…' : online ? page.send : 'Prepare my request'}</button>
                   <p className="src">{online ? 'You get a booking ID to check or cancel your request later.' : 'You get a booking ID and a summary to share. Nothing is sent until you share it.'}</p>
                 </aside>
