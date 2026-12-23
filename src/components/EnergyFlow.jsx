@@ -51,7 +51,7 @@ export default function EnergyFlow({ time, setTime }) {
         </svg>
         {nodes.map(([id, icon, label, x, y]) => (
           <span key={id} className={`flow-node ${lit(t.flows, id) ? 'on' : ''} ${id === 'sun' && t.solar === 0 ? 'moon' : ''}`} style={{ left: `${x}%`, top: `${y}%` }}>
-            <span><Icon name={id === 'sun' && t.solar === 0 ? 'moon' : icon} size={22} /></span>
+            <span><Icon name={id === 'sun' && t.solar === 0 ? 'moon' : icon} size={26} /></span>
             <small>{id === 'sun' && t.solar === 0 ? 'Night' : label}</small>
           </span>
         ))}
